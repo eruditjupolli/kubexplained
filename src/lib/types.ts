@@ -100,4 +100,41 @@ export interface ExplorerLesson extends LessonBase {
   links: { from: string; to: string; label: string }[];
 }
 
-export type Lesson = StepsLesson | ExplorerLesson;
+/** One clickable thing in an explorer/document lesson, as the shared side panel shows it. */
+export interface Detail {
+  id: string;
+  label: string;
+  kicker: string;
+  pair: [label: string, value: string][];
+  summary: string;
+  key: string;
+  facts: string[];
+}
+
+export interface DocField {
+  id: string;
+  label: string;
+  kicker: string;
+  writer: string;
+  needed: string;
+  summary: string;
+  key: string;
+  facts: string[];
+  /** 1-based inclusive line ranges this field covers (may be several). */
+  lines: [from: number, to: number][];
+  terminal: { who: string; tab?: string; tabs: Record<string, TermTab> };
+}
+
+/** A read-only file whose parts you click to understand (a manifest, for example). */
+export interface DocumentLesson extends LessonBase {
+  format: 'document';
+  file: string;
+  /** One string per line of the file (plain text, not markup). */
+  yaml: string[];
+  /** 1-based line where Kubernetes-written (ghost) lines begin. */
+  ghostFrom: number;
+  intro: { title: string; text: string; key: string; facts: string[] };
+  fields: DocField[];
+}
+
+export type Lesson = StepsLesson | ExplorerLesson | DocumentLesson;

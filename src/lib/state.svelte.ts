@@ -20,8 +20,8 @@ function load(): Saved {
   }
   for (const [id, v] of each(r.visited)) {
     const l = findLesson(id);
-    if (l?.format === 'explorer' && Array.isArray(v)) {
-      const valid = new Set(l.items.map(i => i.id));
+    if (l && l.format !== 'steps' && Array.isArray(v)) {
+      const valid = new Set((l.format === 'explorer' ? l.items : l.fields).map(i => i.id));
       saved.visited[id] = [...new Set(v.filter((x): x is string => typeof x === 'string' && valid.has(x)))];
     }
   }

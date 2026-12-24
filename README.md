@@ -15,9 +15,17 @@ Source of truth for every lesson is the official Kubernetes docs (each lesson li
 
 Add `?dev` to the URL to preview the paused Practice mode.
 
+## Lesson formats
+
+| `format` | Good for | Example |
+|---|---|---|
+| `steps` | A guided story on the cluster diagram, with an optional Practice quiz | `01-cluster-anatomy.ts` |
+| `explorer` | A set of things to click, each with its own detail (controllers, components) | `02-controllers.ts` |
+| `document` | A read-only file whose parts you click to understand (a manifest) | `03-manifest-anatomy.ts` |
+
 ## Adding a lesson
 
-1. Create `src/lessons/NN-name.ts` exporting a `Lesson` (see `01-cluster-anatomy.ts`).
+1. Create `src/lessons/NN-name.ts` exporting a lesson in one of the formats above.
 2. Register it in `src/lessons/index.ts` (`lessons` array and the `course` outline).
 3. `npm test` checks it automatically: valid element ids, one correct answer per question, markup rules.
 

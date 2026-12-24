@@ -4,12 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { course, lessons } from '../src/lessons';
 import { EXPLORER, HEXES, POS, ICONS } from '../src/lib/layout';
 import { parse } from '../src/lib/markup';
-import type { Bubble, ExplorerLesson, Lesson, Scene, StepsLesson } from '../src/lib/types';
+import { tokenize } from '../src/lib/yaml';
+import type { Bubble, DocumentLesson, ExplorerLesson, Lesson, Scene, StepsLesson } from '../src/lib/types';
 
 const RAW_HTML = /<\/?(b|i|em|strong|code|span|mark|a|div|p|br|script|img|svg|iframe|style)\b/i;
 const EL_IDS = new Set<string>([...HEXES.map(h => h.id), 'user', 'np']);
 
-const bubbleStrings = (b: Bubble | ExplorerLesson['items'][number]['terminal'], out: string[]) => {
+const bubbleStrings = (b: Pick<Bubble, 'who' | 'tabs'>, out: string[]) => {
   out.push(b.who);
   Object.values(b.tabs).forEach(([c, o]) => out.push(c, o));
 };
@@ -21,12 +22,18 @@ function strings(l: Lesson): string[] {
     const scene = (s: Scene) => (s.bubbles ?? []).forEach(b => bubbleStrings(b, out));
     l.steps.forEach(s => { out.push(s.label, s.title, s.text, s.key, ...s.facts); scene(s.scene); });
     l.practice.forEach(q => { out.push(q.title, q.prompt, ...q.options.flatMap(o => [o.t, o.why])); scene(q.scene); });
-  } else {
+  } else if (l.format === 'explorer') {
     out.push(l.frame, l.intro.title, l.intro.text, l.intro.key, ...l.intro.facts);
     l.links.forEach(k => out.push(k.label));
     l.items.forEach(i => {
       out.push(i.label, i.kicker, i.watches, i.acts, i.summary, i.key, ...i.facts);
       bubbleStrings(i.terminal, out);
+    });
+  } else {
+    out.push(l.intro.title, l.intro.text, l.intro.key, ...l.intro.facts);
+    l.fields.forEach(f => {
+      out.push(f.label, f.kicker, f.writer, f.needed, f.summary, f.key, ...f.facts);
+      bubbleStrings(f.terminal, out);
     });
   }
   return out;
@@ -54,6 +61,7 @@ describe.each(lessons.map(l => [l.id, l] as const))('lesson %s (all formats)', (
     for (const str of strings(lesson)) {
       expect(RAW_HTML.test(str), `raw HTML in: ${str}`).toBe(false);
       for (const span of parse(str)) {
+        if (span.k === 'b' || span.k === 'i') expect(/`|\*\*|\{(good|bad|mark|dim)\|/.test(span.v), `markup nested inside ${span.k} (not supported): ${str}`).toBe(false);
         if (span.k === 'text') expect(/\*\*|`|\{(good|bad|mark|dim)\|/.test(span.v), `unbalanced markup in: ${str}`).toBe(false);
       }
     }
@@ -129,6 +137,47 @@ describe.each(lessons.filter((l): l is ExplorerLesson => l.format === 'explorer'
       expect(ids.has(l.from), `link from unknown "${l.from}"`).toBe(true);
       expect(ids.has(l.to), `link to unknown "${l.to}"`).toBe(true);
     }
+  });
+});
+
+describe.each(lessons.filter((l): l is DocumentLesson => l.format === 'document').map(l => [l.id, l] as const))('document lesson %s', (_id, lesson) => {
+  it('has unique fields with complete content', () => {
+    const ids = lesson.fields.map(f => f.id);
+    expect(new Set(ids).size, 'duplicate field ids').toBe(ids.length);
+    for (const f of lesson.fields) {
+      for (const t of [f.label, f.writer, f.needed, f.summary, f.key]) expect(t.trim().length, `empty field in "${f.label}"`).toBeGreaterThan(0);
+      expect(f.facts.length, `"${f.label}" needs facts`).toBeGreaterThan(0);
+      expect(Object.keys(f.terminal.tabs).length).toBeGreaterThan(0);
+      if (f.terminal.tab) expect(f.terminal.tab in f.terminal.tabs, `"${f.label}": default tab missing`).toBe(true);
+    }
+  });
+
+  it('only covers lines that exist, and covers every line so any click selects something', () => {
+    const n = lesson.yaml.length;
+    const covered = new Set<number>();
+    for (const f of lesson.fields) {
+      expect(f.lines.length, `"${f.label}" has no lines`).toBeGreaterThan(0);
+      for (const [a, b] of f.lines) {
+        expect(a, `"${f.label}" range start`).toBeGreaterThanOrEqual(1);
+        expect(b, `"${f.label}" range end`).toBeLessThanOrEqual(n);
+        expect(a).toBeLessThanOrEqual(b);
+        for (let i = a; i <= b; i++) covered.add(i);
+      }
+    }
+    for (let i = 1; i <= n; i++) expect(covered.has(i), `line ${i} ("${lesson.yaml[i - 1]}") is not covered by any field`).toBe(true);
+    expect(lesson.ghostFrom).toBeGreaterThanOrEqual(1);
+    expect(lesson.ghostFrom).toBeLessThanOrEqual(n + 1);
+  });
+
+  it('shows valid-looking YAML: no tabs, two-space indentation', () => {
+    for (const line of lesson.yaml) {
+      expect(line.includes('\t'), `tab in: ${line}`).toBe(false);
+      expect((line.length - line.trimStart().length) % 2, `odd indentation: ${line}`).toBe(0);
+    }
+  });
+
+  it('colours every line without changing its text', () => {
+    for (const line of lesson.yaml) expect(tokenize(line).map(t => t.v).join(''), `round-trip failed: ${line}`).toBe(line);
   });
 });
 

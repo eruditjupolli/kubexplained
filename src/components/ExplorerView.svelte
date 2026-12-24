@@ -1,11 +1,11 @@
 <script lang="ts">
   import ExplorerStage from './ExplorerStage.svelte';
-  import ExplorerPanel from './ExplorerPanel.svelte';
+  import DetailPanel from './DetailPanel.svelte';
   import Bubble from './Bubble.svelte';
   import Strip from './Strip.svelte';
   import { EXPLORER } from '../lib/layout';
   import { progress, ui, persist } from '../lib/state.svelte';
-  import type { ExplorerLesson } from '../lib/types';
+  import type { Detail, ExplorerLesson } from '../lib/types';
 
   let { lesson, n, go }: { lesson: ExplorerLesson; n: number | null; go: (n: number | null) => void } = $props();
   let replay = $state(0);
@@ -13,6 +13,10 @@
   const count = $derived(lesson.items.length);
   const selected = $derived(n === null ? null : Math.min(n, count - 1));
   const sel = $derived(selected === null ? null : lesson.items[selected]);
+  const details = $derived<Detail[]>(lesson.items.map(i => ({
+    id: i.id, label: i.label, kicker: i.kicker, pair: [['WATCHES', i.watches], ['ACTS ON', i.acts]],
+    summary: i.summary, key: i.key, facts: i.facts,
+  })));
   const visited = $derived(new Set(progress.visited[lesson.id] ?? []));
 
   $effect(() => {
@@ -60,5 +64,5 @@
     <Strip label={selected === null ? 'Overview' : `${selected + 1} / ${count}`} items={lesson.items.map(i => i.label)} cur={selected ?? -1} isSeen={i => visited.has(lesson.items[i].id)} onpick={i => go(i)} />
   </section>
 
-  <ExplorerPanel {lesson} {selected} onselect={go} />
+  <DetailPanel docs={lesson.docs} intro={lesson.intro} items={details} {selected} noun="CONTROLLERS" onselect={go} />
 </div>

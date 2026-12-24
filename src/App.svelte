@@ -2,6 +2,7 @@
   import Header from './components/Header.svelte';
   import StepsView from './components/StepsView.svelte';
   import ExplorerView from './components/ExplorerView.svelte';
+  import DocumentView from './components/DocumentView.svelte';
   import { lessons, findLesson } from './lessons';
 
   // Practice is built but paused for now: add ?dev to the URL to preview it.
@@ -31,7 +32,9 @@
 {#key lesson.id}
   {#if lesson.format === 'steps'}
     <StepsView {lesson} mode={route.mode} n={route.n} {practiceReady} go={(m, n) => go(lesson.id, m, n)} />
-  {:else}
+  {:else if lesson.format === 'explorer'}
     <ExplorerView {lesson} n={route.n} go={n => go(lesson.id, 'learn', n)} />
+  {:else}
+    <DocumentView {lesson} n={route.n} go={n => go(lesson.id, 'learn', n)} />
   {/if}
 {/key}

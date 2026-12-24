@@ -130,8 +130,6 @@ a{color:var(--docker)}
 .lead{margin:0 0 16px;color:var(--ink2);font-size:15.5px}
 .article p{margin:0 0 14px;color:var(--ink2);font-size:15.5px;line-height:1.7}
 .article p b{color:var(--ink)}
-.ex-h{font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
-.article .term{font-size:12px;box-shadow:none;margin-bottom:16px}
 .key{border-left:3px solid var(--docker);background:var(--card2);border-radius:0 10px 10px 0;padding:10px 14px;margin:0 0 18px;font-weight:600}
 .key small{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--docker);margin-bottom:2px}
 .facts-h{font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:0 0 8px}
@@ -207,3 +205,26 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .sw{display:inline-block;width:1.7em;height:.8em;border-radius:3px;margin-right:.6em;vertical-align:-1px}
 .sw.you{background:#2496ED55;border-left:3px solid var(--docker)}
 .sw.k8s{background:repeating-linear-gradient(135deg,#8fa0c466 0 4px,transparent 4px 8px);border:1px dashed var(--muted)}
+
+/* inspect chip, open-terminal buttons, close button */
+.hotspot,.openterm{display:inline-flex;align-items:center;gap:.5em;border:1px solid color-mix(in srgb,var(--docker) 60%,transparent);background:#0b111ce6;color:#fff;border-radius:999px;font:700 11.5px/1 var(--mono);padding:7px 12px 7px 10px;cursor:pointer;box-shadow:0 6px 20px #0008}
+.hotspot{position:absolute;z-index:7}
+.hotspot:hover,.openterm:hover{border-color:var(--docker);background:#142238}
+.hotspot:focus-visible,.openterm:focus-visible{outline:2px solid var(--docker);outline-offset:2px}
+.hs-dot{width:8px;height:8px;border-radius:50%;background:var(--docker);flex:none;animation:hs-pulse 1.8s ease-out infinite}
+.hotspot.open .hs-dot,.openterm.open .hs-dot{animation:none;background:#56d364}
+@keyframes hs-pulse{0%{box-shadow:0 0 0 0 #2496EDaa}70%{box-shadow:0 0 0 9px #2496ED00}100%{box-shadow:0 0 0 0 #2496ED00}}
+@media (prefers-reduced-motion:reduce){.hs-dot{animation:none}}
+.openterm:not(.static){position:absolute;left:50%;bottom:11%;transform:translateX(-50%);z-index:7}
+.openterm.static{margin-top:.9em;align-self:flex-start;font-size:.95em}
+.term .x{margin-left:auto;border:0;background:none;color:#8a9bbd;font:700 1.4em/1 var(--sans);cursor:pointer;padding:0 .2em}
+.term .x:hover{color:#fff}
+.docaside{display:flex;flex-direction:column;gap:1em}
+.hintcard{align-items:flex-start}
+
+/* callouts */
+.callout{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-size:14px;line-height:1.55;color:var(--ink2)}
+.callout .c-ico{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px;font-weight:700;background:color-mix(in srgb,var(--k8s) 25%,transparent);color:var(--docker)}
+.callout .c-h{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px;color:var(--docker)}
+.callout.fun .c-ico{background:color-mix(in srgb,var(--warn) 24%,transparent);color:var(--warn)}.callout.fun .c-h{color:var(--warn)}
+.callout.simple .c-ico{background:color-mix(in srgb,var(--ok) 24%,transparent);color:var(--ok)}.callout.simple .c-h{color:var(--ok)}

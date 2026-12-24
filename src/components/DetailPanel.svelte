@@ -22,11 +22,11 @@
       <div class="pair">
         {#each it.pair as [k, v]}<div><small>{k}</small><b>{v}</b></div>{/each}
       </div>
-      <Article body={it.body} example={it.example} />
+      <Article body={it.body} tips={it.tips} />
     {:else}
       <div class="eyebrow"><span>OVERVIEW</span><span class="tag">{n} {noun}</span></div>
       <h2>{intro.title}</h2>
-      <Article body={intro.body} />
+      <Article body={intro.body} tips={intro.tips} />
     {/if}
     <div class="docs">Source: <a href={docs.url} target="_blank" rel="noopener noreferrer">{docs.label} ↗</a></div>
   </div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Inline from './Inline.svelte';
+  import Article from './Article.svelte';
   import type { StepsLesson } from '../lib/types';
 
   let { lesson, step, practiceReady, onnav, onfinish }: {
@@ -18,12 +18,7 @@
       <span class={['tag', { problem: st.kind === 'PROBLEM', recap: st.kind === 'RECAP' }]}>{st.kind}</span>
     </div>
     <h2>{st.title}</h2>
-    <p class="lead"><Inline text={st.text} /></p>
-    <div class="key"><small>KEY IDEA</small><Inline text={st.key} /></div>
-    {#if st.facts.length}
-      <div class="facts-h">GOOD TO KNOW</div>
-      <ul class="facts">{#each st.facts as f}<li><Inline text={f} /></li>{/each}</ul>
-    {/if}
+    <Article body={st.body} example={st.example} />
     <div class="docs">Source: <a href={lesson.docs.url} target="_blank" rel="noopener noreferrer">{lesson.docs.label} ↗</a></div>
   </div>
   <div class="p-foot">

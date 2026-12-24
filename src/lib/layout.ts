@@ -83,8 +83,8 @@ export function hexPoints(x: number, y: number, r: number): string {
 
 /** Fixed layout of the explorer stage (same viewBox). */
 export const EXPLORER = {
-  api: [480, 72] as const,
-  frame: { x: 60, y: 140, w: 840, h: 190 },
+  api: [480, 100] as const,
+  frame: { x: 60, y: 190, w: 840, h: 240 },
   dock: [480, 345] as const,
-  hint: [480, 470] as const,
+  hint: [480, 510] as const,
 };

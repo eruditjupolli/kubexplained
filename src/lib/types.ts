@@ -38,13 +38,21 @@ export interface Scene {
   pods?: readonly [running: number, pending: number];
 }
 
+/** A small terminal shown inside the article, as a worked example. */
+export interface Example {
+  who: string;
+  tab?: string;
+  tabs: Record<string, TermTab>;
+}
+
 export interface Step {
   label: string;
   kind: 'CONCEPT' | 'PROBLEM' | 'RECAP';
   title: string;
-  text: string;
-  key: string;
-  facts: string[];
+  /** Paragraphs of the explanation (inline markup). Explain, don't list. */
+  body: string[];
+  example?: Example;
+  /** Learn mode shows only the highlights and flows. Terminal bubbles appear in Practice. */
   scene: Scene;
 }
 
@@ -77,7 +85,10 @@ export interface StepsLesson extends LessonBase {
 
 export interface ExplorerItem {
   id: string;
+  /** Short name on the stage hexagon. */
   label: string;
+  /** Full name in the panel heading. */
+  name: string;
   icon: IconName;
   /** Position on the stage (viewBox 960x600), inside the frame. */
   x: number;
@@ -85,17 +96,15 @@ export interface ExplorerItem {
   kicker: string;
   watches: string;
   acts: string;
-  summary: string;
-  key: string;
-  facts: string[];
-  terminal: { who: string; tab?: string; tabs: Record<string, TermTab> };
+  body: string[];
+  example: Example;
 }
 
 /** Free exploration: click any item on the stage and the side panel switches to it. */
 export interface ExplorerLesson extends LessonBase {
   format: 'explorer';
   frame: string;
-  intro: { title: string; text: string; key: string; facts: string[] };
+  intro: Intro;
   items: ExplorerItem[];
   links: { from: string; to: string; label: string }[];
 }
@@ -104,12 +113,15 @@ export interface ExplorerLesson extends LessonBase {
 export interface Detail {
   id: string;
   label: string;
+  /** Heading in the panel (defaults to label). */
+  name?: string;
   kicker: string;
   pair: [label: string, value: string][];
-  summary: string;
-  key: string;
-  facts: string[];
+  body: string[];
+  example?: Example;
 }
+
+export interface Intro { title: string; body: string[] }
 
 export interface DocField {
   id: string;
@@ -117,12 +129,10 @@ export interface DocField {
   kicker: string;
   writer: string;
   needed: string;
-  summary: string;
-  key: string;
-  facts: string[];
+  body: string[];
   /** 1-based inclusive line ranges this field covers (may be several). */
   lines: [from: number, to: number][];
-  terminal: { who: string; tab?: string; tabs: Record<string, TermTab> };
+  example: Example;
 }
 
 /** A read-only file whose parts you click to understand (a manifest, for example). */
@@ -133,7 +143,7 @@ export interface DocumentLesson extends LessonBase {
   yaml: string[];
   /** 1-based line where Kubernetes-written (ghost) lines begin. */
   ghostFrom: number;
-  intro: { title: string; text: string; key: string; facts: string[] };
+  intro: Intro;
   fields: DocField[];
 }
 

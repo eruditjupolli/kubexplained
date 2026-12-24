@@ -128,6 +128,10 @@ a{color:var(--docker)}
 .tag.recap{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
 .panel h2{margin:0 0 10px;font-size:25px;line-height:1.2;letter-spacing:-.015em}
 .lead{margin:0 0 16px;color:var(--ink2);font-size:15.5px}
+.article p{margin:0 0 14px;color:var(--ink2);font-size:15.5px;line-height:1.7}
+.article p b{color:var(--ink)}
+.ex-h{font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.article .term{font-size:12px;box-shadow:none;margin-bottom:16px}
 .key{border-left:3px solid var(--docker);background:var(--card2);border-radius:0 10px 10px 0;padding:10px 14px;margin:0 0 18px;font-weight:600}
 .key small{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--docker);margin-bottom:2px}
 .facts-h{font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:0 0 8px}

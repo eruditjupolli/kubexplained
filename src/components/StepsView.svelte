@@ -55,7 +55,7 @@
     {#key key}
       <div class="stage">
         <Cluster {scene} />
-        {#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}
+        {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
       </div>
     {/key}
     {#if mode === 'learn'}

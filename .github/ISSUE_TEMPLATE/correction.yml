@@ -1,0 +1,29 @@
+name: Correction
+description: Something in a lesson does not match the official Kubernetes documentation.
+labels: [correction]
+body:
+  - type: input
+    id: lesson
+    attributes:
+      label: Which lesson and step?
+      placeholder: e.g. "Controllers, Node controller"
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong or misleading?
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Link to the official docs
+      description: The Kubernetes docs are the source of truth. Please link the page you are comparing against.
+      placeholder: https://kubernetes.io/docs/...
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested wording (optional)

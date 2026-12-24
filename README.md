@@ -34,3 +34,8 @@ Lesson text uses inline markup, never HTML: `**bold**` `*italic*` `` `code` `` a
   and run `npm audit` before releases.
 
 `legacy/` holds the first vanilla-JS prototype for reference. It is not part of the build and can be deleted.
+
+## Contributing
+
+Issues and suggestions are welcome; pull requests are not accepted. See [CONTRIBUTING.md](CONTRIBUTING.md)
+and [SECURITY.md](SECURITY.md). Licensed under [MIT](LICENSE).

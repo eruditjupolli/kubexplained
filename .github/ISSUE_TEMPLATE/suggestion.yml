@@ -1,0 +1,39 @@
+name: Suggestion
+description: An idea for a new lesson, a clearer explanation, or a better visual.
+labels: [suggestion]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make Kubexplained better! Note that pull requests are not accepted,
+        but suggestions here are read and considered.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of suggestion is this?
+      options:
+        - New lesson idea
+        - Improve an existing lesson
+        - Design / usability
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: lesson
+    attributes:
+      label: Which lesson? (if it applies)
+      placeholder: e.g. "Cluster anatomy, step 6"
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+      description: Say who it would help and why, not only what to add.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched existing issues and did not find this suggestion.
+          required: true

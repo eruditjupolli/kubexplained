@@ -20,19 +20,19 @@ function strings(l: Lesson): string[] {
   const out: string[] = [l.title, l.sub, l.docs.label];
   if (l.format === 'steps') {
     const scene = (s: Scene) => (s.bubbles ?? []).forEach(b => bubbleStrings(b, out));
-    l.steps.forEach(s => { out.push(s.label, s.title, ...s.body); if (s.example) bubbleStrings(s.example, out); scene(s.scene); });
+    l.steps.forEach(s => { out.push(s.label, s.title, ...s.body, ...(s.tips ?? []).map(x => x.text)); if (s.example) bubbleStrings(s.example, out); scene(s.scene); });
     l.practice.forEach(q => { out.push(q.title, q.prompt, ...q.options.flatMap(o => [o.t, o.why])); scene(q.scene); });
   } else if (l.format === 'explorer') {
     out.push(l.frame, l.intro.title, ...l.intro.body);
     l.links.forEach(k => out.push(k.label));
     l.items.forEach(i => {
-      out.push(i.label, i.name, i.kicker, i.watches, i.acts, ...i.body);
+      out.push(i.label, i.name, i.kicker, i.watches, i.acts, ...i.body, ...(i.tips ?? []).map(x => x.text));
       bubbleStrings(i.example, out);
     });
   } else {
     out.push(l.intro.title, ...l.intro.body);
     l.fields.forEach(f => {
-      out.push(f.label, f.kicker, f.writer, f.needed, ...f.body);
+      out.push(f.label, f.kicker, f.writer, f.needed, ...f.body, ...(f.tips ?? []).map(x => x.text));
       bubbleStrings(f.example, out);
     });
   }
@@ -90,6 +90,14 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
         expect(Object.keys(b.tabs).length, `${where}: bubble needs a tab`).toBeGreaterThan(0);
         if (b.tab) expect(b.tab in b.tabs, `${where}: default tab "${b.tab}" missing`).toBe(true);
       }
+    }
+  });
+
+  it('puts every example terminal on a real stage element', () => {
+    for (const s of lesson.steps) if (s.example) {
+      expect(s.example.at, `step "${s.title}": example needs an anchor (at)`).toBeDefined();
+      if (typeof s.example.at === 'string') expect(s.example.at in POS, `step "${s.title}": unknown anchor "${s.example.at}"`).toBe(true);
+      if (s.example.tab) expect(s.example.tab in s.example.tabs).toBe(true);
     }
   });
 

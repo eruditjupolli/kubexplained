@@ -13,7 +13,7 @@
   const visited = $derived(new Set(progress.visited[lesson.id] ?? []));
   const details = $derived<Detail[]>(lesson.fields.map(f => ({
     id: f.id, label: f.label, kicker: f.kicker, pair: [['WHO WRITES IT', f.writer], ['NEEDED?', f.needed]],
-    body: f.body, example: f.example,
+    body: f.body, tips: f.tips,
   })));
 
   $effect(() => {

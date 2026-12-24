@@ -33,6 +33,10 @@ export const pods: StepsLesson = {
         'Most Pods contain a single container. When a Pod has several, they are very closely tied: they share one network address and can reach each other on `localhost`, and they can share storage volumes. A second container is usually a helper for the first one, called a **sidecar**, such as a log shipper or a proxy.',
         'Because everything in a Pod lives and dies together, you put things in the same Pod only when they must be on the same machine and work as one unit. Everything else belongs in separate Pods.',
       ],
+      tips: [
+        { kind: 'fun', text: 'The name is a joke. Docker\'s logo is a whale, and a group of whales is called a **pod**. A Kubernetes Pod is a group of containers.' },
+        { kind: 'simple', text: 'A Pod is a small apartment that one or more containers share: same address, same shared closet.' },
+      ],
       scene: { focus: ['p2'], pods: [3, 0] },
     },
     {
@@ -43,11 +47,14 @@ export const pods: StepsLesson = {
         'A Pod that stays Pending for a long time almost always has one of two causes: no node has enough free resources, or the image cannot be downloaded. The events of the Pod tell you which.',
       ],
       example: {
-        who: 'Pod web-3', tab: 'status', tabs: {
+        who: 'Pod web-3', at: 'np-pending', side: 'right', tab: 'status', tabs: {
           status: ['kubectl get pod web-3', `NAME    READY  STATUS\nweb-3   0/1    ${bad('Pending')}`],
           events: ['kubectl describe pod web-3', `${bad('FailedScheduling')}  0/3 nodes are available:\n  Insufficient memory`],
         },
       },
+      tips: [
+        { kind: 'tip', text: 'Pending is not an error. A fresh Pod is Pending for a few seconds every time. Only worry when it stays that way.' },
+      ],
       scene: { focus: ['np'], newpod: 'pending', pods: [3, 1] },
     },
     {
@@ -58,11 +65,14 @@ export const pods: StepsLesson = {
         'A Pod never moves to another node. It stays on the node it was started on until it ends, and if that node dies, the Pod is lost with it.',
       ],
       example: {
-        who: 'Pod web-3', tab: 'status', tabs: {
+        who: 'Pod web-3', at: 'np-placed', side: 'right', tab: 'status', tabs: {
           status: ['kubectl get pod web-3 -o wide', `NAME   READY  STATUS   IP\nweb-3  1/1    ${good('Running')}  10.244.2.7`],
           manifest: ['kubectl get pod web-3 -o yaml', `status:\n  ${mark('phase: Running')}\n  podIP: 10.244.2.7`],
         },
       },
+      tips: [
+        { kind: 'tip', text: '`kubectl get pod -o wide` also shows the node and IP of a Pod in one line.' },
+      ],
       scene: { focus: ['np'], newpod: 'running', pods: [4, 0] },
     },
     {
@@ -73,10 +83,13 @@ export const pods: StepsLesson = {
         'When a Pod misbehaves, `kubectl describe pod` shows the state of each container together with its reason. That single field often tells you the whole story.',
       ],
       example: {
-        who: 'Pod web-3', tab: 'status', tabs: {
+        who: 'Pod web-3', at: 'np-placed', side: 'right', tab: 'status', tabs: {
           status: ['kubectl describe pod web-3', `Containers:\n  web:\n    State:  ${good('Running')}\n    Ready:  True`],
         },
       },
+      tips: [
+        { kind: 'simple', text: 'Phase answers *how is the Pod doing overall?* The container state answers *what exactly is each container doing right now?*' },
+      ],
       scene: { focus: ['np'], newpod: 'running', pods: [4, 0] },
     },
     {
@@ -87,12 +100,15 @@ export const pods: StepsLesson = {
         'How restarts behave is controlled by the **restart policy**. The default, `Always`, restarts any container that exits. `OnFailure` and `Never` are used for batch work, where a clean exit should be the end.',
       ],
       example: {
-        who: 'Pod web-3', tab: 'status', tabs: {
+        who: 'Pod web-3', at: 'np-placed', side: 'right', tab: 'status', tabs: {
           status: ['kubectl get pod web-3', `NAME    READY  STATUS\nweb-3   0/1    ${bad('CrashLoopBackOff')}\nRESTARTS: 5`],
           logs: ['kubectl logs web-3 --previous', `${bad('Error: cannot read /etc/app/config.json')}\nexit code 1`],
           events: ['kubectl describe pod web-3', `${bad('BackOff')}  Back-off restarting failed container web`],
         },
       },
+      tips: [
+        { kind: 'fun', text: 'The back-off doubles each time and is capped at **5 minutes**. A container that has been healthy for 10 minutes gets its counter reset.' },
+      ],
       scene: { focus: ['np'], newpod: 'placed', pods: [3, 1] },
     },
     {
@@ -103,11 +119,14 @@ export const pods: StepsLesson = {
         'The difference between liveness and readiness matters. Restarting a Pod that is only temporarily busy usually makes things worse, so use readiness for *not now* and liveness for *this is broken*.',
       ],
       example: {
-        who: 'Pod web-3', tab: 'manifest', tabs: {
+        who: 'Pod web-3', at: 'np-placed', side: 'right', tab: 'manifest', tabs: {
           manifest: ['kubectl get pod web-3 -o yaml', `spec:\n  containers:\n  - name: web\n    ${mark('readinessProbe:')}\n      httpGet:\n        path: /healthz\n        port: 8080`],
           events: ['kubectl describe pod web-3', `${bad('Unhealthy')}  Readiness probe failed:\n  HTTP probe failed with 503`],
         },
       },
+      tips: [
+        { kind: 'tip', text: 'If an app takes a while to boot, add a **startup** probe. Otherwise the liveness probe can kill it before it ever finishes starting.' },
+      ],
       scene: { focus: ['np'], newpod: 'running', pods: [4, 0] },
     },
     {
@@ -116,6 +135,10 @@ export const pods: StepsLesson = {
         'Pods are not repaired and not moved. If a Pod is deleted, or the node under it fails, that Pod is gone for good. Something else has to create a **new** Pod, with a new name and a new IP address. This is a deliberate design, and it is the most important thing to remember about Pods.',
         'It is also why you rarely create a Pod directly. A Pod created on its own has nobody to replace it when it dies. Instead you describe the Pods you want in a Deployment, and the controllers you met earlier keep the right number running. The next lessons cover that.',
         'And because the IP address changes with every replacement, you should never connect to a Pod by its IP. Services exist to give a group of Pods one stable address that survives replacements.',
+      ],
+      tips: [
+        { kind: 'fun', text: 'The saying is *cattle, not pets*. A pet has a name and you nurse it back to health. Cattle are numbered, and you replace them. Pods are cattle.' },
+        { kind: 'tip', text: 'Never put important data only inside a Pod. When the Pod goes away, so does its filesystem.' },
       ],
       scene: { focus: ['p1', 'p2', 'p3'], pods: [3, 0] },
     },

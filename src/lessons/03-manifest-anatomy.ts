@@ -69,6 +69,9 @@ export const manifestAnatomy: DocumentLesson = {
         'The format is `group/version`. The oldest, most basic objects, such as Pods and Services, belong to the core group, which has no name, so they are written only as `v1`.',
         'The version also tells you how stable the object is. `v1` is stable and will not change in a way that breaks your file. Versions that say alpha or beta can change or disappear. If you are unsure, `kubectl api-versions` lists everything your cluster supports.',
       ],
+      tips: [
+        { kind: 'tip', text: 'Cannot remember the version? Run `kubectl api-resources` and read the APIVERSION column.' },
+      ],
       example: {
         who: 'which group is Deployment in?', tab: 'groups', tabs: {
           groups: ['kubectl api-resources --api-group=apps', `NAME                  SHORTNAMES   APIVERSION   NAMESPACED   KIND\ncontrollerrevisions                apps/v1      true         ControllerRevision\ndaemonsets            ds           apps/v1      true         DaemonSet\ndeployments           deploy       ${mark('apps/v1')}      true         Deployment\nreplicasets           rs           apps/v1      true         ReplicaSet\nstatefulsets          sts          apps/v1      true         StatefulSet`],
@@ -83,6 +86,9 @@ export const manifestAnatomy: DocumentLesson = {
         '`kind` is the type of object you are describing: a Deployment, a Pod, a Service, a ConfigMap, and so on. `apiVersion` and `kind` together name exactly one type, so Kubernetes knows which rules apply to the rest of the file.',
         'It is case-sensitive. In a manifest you write `Deployment`, with a capital letter. On the command line you will meet the lowercase plural, such as `deployments`, but that is only how kubectl names it. The manifest always uses the Kind.',
         'The kind also decides what the file can contain. A Deployment has `replicas`, a Service has `ports`, and a ConfigMap has `data`. To see what a kind supports, run `kubectl explain` with its name.',
+      ],
+      tips: [
+        { kind: 'fun', text: 'Capital letters matter here. Writing `deployment` instead of `Deployment` is one of the most common first-day errors.' },
       ],
       example: {
         who: 'kind: what exists?', tab: 'explain', tabs: {
@@ -99,6 +105,9 @@ export const manifestAnatomy: DocumentLesson = {
         'The most useful part is **labels**: small key-value tags such as `app: web`. A label does nothing by itself. Other objects use labels to find this one, for example a Service finds its Pods by their labels, and a Deployment finds its Pods the same way.',
         'Kubernetes also adds its own fields to the metadata after you apply the file, such as a unique `uid`, a `creationTimestamp` and a `resourceVersion`. You never write those. The example shows how they look on a live object.',
       ],
+      tips: [
+        { kind: 'simple', text: 'Name tells you *which one*. Labels are sticky notes other objects use to find it.' },
+      ],
       example: {
         who: 'metadata: what gets added?', tab: 'live', tabs: {
           live: ['kubectl get deployment web -o yaml', `metadata:\n  annotations:\n    deployment.kubernetes.io/revision: "1"\n  ${mark('creationTimestamp: "2026-12-24T10:15:02Z"')}\n  generation: 1\n  labels:\n    app: web\n  name: web\n  namespace: default\n  ${mark('resourceVersion: "48213"')}\n  ${mark('uid: 9c1f6a7e-5b0e-4a5f-8f55-2d6f7c1b0a11')}`],
@@ -113,6 +122,9 @@ export const manifestAnatomy: DocumentLesson = {
         '`spec` is the **desired state**: what you want this object to be or do. For this Deployment it says three copies, and describes the Pods to run. It is usually the biggest part of the file, and everything in it depends on the kind.',
         'Think of it as the wish, while `status` at the bottom is the reality. Controllers, which you met in the last lesson, constantly compare the two and act to close any gap. When you change the spec and apply it, you are changing the wish, and the controllers do the rest.',
         'You do not need to memorize the spec of every kind. `kubectl explain deployment.spec` prints every field with a description, straight from the cluster.',
+      ],
+      tips: [
+        { kind: 'simple', text: 'The spec is your order at a restaurant. The status is what the kitchen reports back.' },
       ],
       example: {
         who: 'spec: what can I ask for?', tab: 'explain', tabs: {
@@ -129,6 +141,9 @@ export const manifestAnatomy: DocumentLesson = {
         'Those labels must also appear in the Pod template below, shown as the second highlighted range. This is what connects the two: the template creates Pods with `app: web`, and the selector looks for Pods with `app: web`. If they do not match, Kubernetes rejects the Deployment, because it would create Pods it could never find again.',
         'The selector cannot be changed after the Deployment exists. Services use the same idea: they pick the Pods they send traffic to with a label selector.',
       ],
+      tips: [
+        { kind: 'tip', text: 'A mismatch between the selector and the template labels is the number one reason a new Deployment is rejected. Copy the label to both places.' },
+      ],
       example: {
         who: 'selector: does it match?', tab: 'mismatch', tabs: {
           mismatch: ['kubectl apply -f deploy.yaml', `The Deployment "web" is invalid:\nspec.template.metadata.labels: Invalid value:\nmap[string]string{"app":"api"}:\n${bad('`selector` does not match template `labels`')}`],
@@ -144,6 +159,9 @@ export const manifestAnatomy: DocumentLesson = {
         '`containers` is a **list**, and each entry starts with a dash. Each one needs at least a `name` and an `image`. Here the image is `nginx:1.27`, and `containerPort: 80` documents the port the app listens on. Use a specific image tag like this, instead of `latest`, so you always know what is running.',
         'Changing anything in the template, such as the image tag, makes the Deployment roll out new Pods and retire the old ones. Changing only `replicas` does not touch the template. It just adds or removes Pods of the same kind.',
       ],
+      tips: [
+        { kind: 'fun', text: 'The `containers` entry starts with a dash because it is a YAML **list**. A Pod can have several containers, so each one gets its own dash.' },
+      ],
       example: {
         who: 'template: what runs?', tab: 'image', tabs: {
           image: ['kubectl get pod web-6f9c7d8b5-4xk2p -o jsonpath={.spec.containers[0].image}', mark('nginx:1.27')],
@@ -158,6 +176,9 @@ export const manifestAnatomy: DocumentLesson = {
         '`status` is what Kubernetes **actually sees** right now, for example how many Pods exist and how many are ready. It is written by the controllers, not by you. In this file it is shown as dashed lines, to mark that it is not part of what you write.',
         'If you put a `status` block in a file you apply, it is ignored. It would be like writing your own bank balance on a form. You read the status, you do not set it.',
         'Compare it with the spec, and you see whether the cluster has reached your wish. If `spec.replicas` is 3 but `status.readyReplicas` is 2, something is still not ready. `kubectl get deployment web -o yaml` shows both together.',
+      ],
+      tips: [
+        { kind: 'tip', text: 'Do not put `status` in files you apply. It is ignored, and it only confuses the next person to read the file.' },
       ],
       example: {
         who: 'status: what is real?', tab: 'summary', tabs: {

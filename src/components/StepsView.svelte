@@ -1,6 +1,7 @@
 <script lang="ts">
   import Cluster from './Cluster.svelte';
   import Bubble from './Bubble.svelte';
+  import Hotspot from './Hotspot.svelte';
   import Strip from './Strip.svelte';
   import LearnPanel from './LearnPanel.svelte';
   import PracticePanel from './PracticePanel.svelte';
@@ -12,11 +13,15 @@
     go: (mode: 'learn' | 'practice', n: number) => void;
   } = $props();
   let replay = $state(0);
+  let open = $state(false);
 
   const step = $derived(Math.min(n ?? 0, lesson.steps.length - 1));
   const q = $derived(Math.min(n ?? 0, lesson.practice.length - 1));
   const scene = $derived(mode === 'learn' ? lesson.steps[step].scene : lesson.practice[q].scene);
   const key = $derived(`${mode}/${mode === 'learn' ? step : q}/${replay}`);
+  const ex = $derived(mode === 'learn' ? lesson.steps[step].example : undefined);
+  // A new step starts with the terminal closed.
+  $effect(() => { void key; open = false; });
   const running = $derived(scene.pods?.[0] ?? 3);
   const pending = $derived(scene.pods?.[1] ?? 0);
 
@@ -34,6 +39,8 @@
     if (e.key === 'ArrowRight') go('learn', Math.min(lesson.steps.length - 1, step + 1));
     else if (e.key === 'ArrowLeft') go('learn', Math.max(0, step - 1));
     else if (e.key.toLowerCase() === 'r') replay++;
+    else if (e.key === 'Escape') open = false;
+    else if (e.key.toLowerCase() === 't' && ex) open = !open;
     else if (e.key === ' ' && !(e.target instanceof Element && e.target.closest('button, a'))) { e.preventDefault(); ui.paused = !ui.paused; }
   }
 </script>
@@ -56,6 +63,10 @@
       <div class="stage">
         <Cluster {scene} />
         {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
+        {#if ex && ex.at}
+          <Hotspot at={ex.at} {open} label="inspect" onclick={() => (open = !open)} />
+          {#if open}<Bubble bubble={{ at: ex.at, who: ex.who, tab: ex.tab, tabs: ex.tabs, side: ex.side ?? 'right', dy: 4 }} onclose={() => (open = false)} />{/if}
+        {/if}
       </div>
     {/key}
     {#if mode === 'learn'}

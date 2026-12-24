@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Terminal from './Terminal.svelte';
   import { tokenize } from '../lib/yaml';
   import type { DocumentLesson } from '../lib/types';
 
@@ -7,6 +8,8 @@
   } = $props();
 
   let hover: number | null = $state(null);
+  let open = $state(false);
+  $effect(() => { void selected; open = false; });
 
   const inField = (f: number, line: number) => lesson.fields[f].lines.some(([a, b]) => line >= a && line <= b);
   const span = (f: number) => lesson.fields[f].lines.reduce((s, [a, b]) => s + (b - a + 1), 0);
@@ -50,6 +53,14 @@
         <span><i class="sw you"></i>Lines you write</span>
         <span><i class="sw k8s"></i>Lines Kubernetes writes</span>
       </div>
+      {#if sel}
+        <button class={['openterm static', { open }]} aria-expanded={open} onclick={() => (open = !open)}>
+          <span class="hs-dot"></span>{open ? 'Close terminal' : 'Open terminal'}
+        </button>
+      {/if}
     </div>
+    {#if sel && open}
+      {#key sel.id}<Terminal who={sel.example.who} tab={sel.example.tab} tabs={sel.example.tabs} onclose={() => (open = false)} />{/key}
+    {/if}
   </div>
 </div>

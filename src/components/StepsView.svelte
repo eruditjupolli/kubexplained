@@ -1,0 +1,77 @@
+<script lang="ts">
+  import Cluster from './Cluster.svelte';
+  import Bubble from './Bubble.svelte';
+  import Strip from './Strip.svelte';
+  import LearnPanel from './LearnPanel.svelte';
+  import PracticePanel from './PracticePanel.svelte';
+  import { progress, ui, persist } from '../lib/state.svelte';
+  import type { StepsLesson } from '../lib/types';
+
+  let { lesson, mode, n, practiceReady, go }: {
+    lesson: StepsLesson; mode: 'learn' | 'practice'; n: number | null; practiceReady: boolean;
+    go: (mode: 'learn' | 'practice', n: number) => void;
+  } = $props();
+  let replay = $state(0);
+
+  const step = $derived(Math.min(n ?? 0, lesson.steps.length - 1));
+  const q = $derived(Math.min(n ?? 0, lesson.practice.length - 1));
+  const scene = $derived(mode === 'learn' ? lesson.steps[step].scene : lesson.practice[q].scene);
+  const key = $derived(`${mode}/${mode === 'learn' ? step : q}/${replay}`);
+  const running = $derived(scene.pods?.[0] ?? 3);
+  const pending = $derived(scene.pods?.[1] ?? 0);
+
+  // Record progress as steps are seen.
+  $effect(() => {
+    if (mode !== 'learn') return;
+    const prev = progress.seen[lesson.id] ?? 0;
+    progress.seen[lesson.id] = Math.max(prev, step);
+    if (step === lesson.steps.length - 1) progress.done[lesson.id] = true;
+    persist();
+  });
+
+  function onKey(e: KeyboardEvent) {
+    if (mode !== 'learn' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowRight') go('learn', Math.min(lesson.steps.length - 1, step + 1));
+    else if (e.key === 'ArrowLeft') go('learn', Math.max(0, step - 1));
+    else if (e.key.toLowerCase() === 'r') replay++;
+    else if (e.key === ' ' && !(e.target instanceof Element && e.target.closest('button, a'))) { e.preventDefault(); ui.paused = !ui.paused; }
+  }
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<div class="layout">
+  <section class="stage-card">
+    <div class="stage-top">
+      <div class="status">
+        <span class="r"><i></i>{running} Pods running</span>
+        {#if pending}<span class="p"><i></i>{pending} pending</span>{/if}
+      </div>
+      <div class="tools">
+        <button class="icon-btn sm" title="Replay (R)" aria-label="Replay" onclick={() => replay++}>↻</button>
+        <button class="icon-btn sm" title="Pause (Space)" aria-label={ui.paused ? 'Play animation' : 'Pause animation'} onclick={() => (ui.paused = !ui.paused)}>{ui.paused ? '▶' : '❚❚'}</button>
+      </div>
+    </div>
+    {#key key}
+      <div class="stage">
+        <Cluster {scene} />
+        {#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}
+      </div>
+    {/key}
+    {#if mode === 'learn'}
+      <Strip label="Step {step + 1} / {lesson.steps.length}" items={lesson.steps.map(s => s.label)} cur={step} isSeen={i => i <= (progress.seen[lesson.id] ?? 0)} onpick={i => go('learn', i)} />
+    {:else}
+      <Strip label="Question {q + 1} / {lesson.practice.length}" items={lesson.practice.map(p => p.title)} cur={q} isSeen={i => i <= q} onpick={i => go('practice', i)} />
+    {/if}
+  </section>
+
+  {#if mode === 'learn'}
+    {#key step}
+      <LearnPanel {lesson} {step} {practiceReady} onnav={i => go('learn', i)} onfinish={() => (practiceReady ? go('practice', 0) : go('learn', 0))} />
+    {/key}
+  {:else}
+    {#key `${q}/${replay}`}
+      <PracticePanel {lesson} {q} onnav={i => go('practice', i)} onfinish={() => go('learn', 0)} />
+    {/key}
+  {/if}
+</div>

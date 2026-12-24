@@ -1,0 +1,143 @@
+/* Guards the lesson data. TypeScript catches wrong ids at compile time; these tests catch
+   the content rules a type can't express. They run on every lesson automatically. */
+import { describe, expect, it } from 'vitest';
+import { course, lessons } from '../src/lessons';
+import { EXPLORER, HEXES, POS, ICONS } from '../src/lib/layout';
+import { parse } from '../src/lib/markup';
+import type { Bubble, ExplorerLesson, Lesson, Scene, StepsLesson } from '../src/lib/types';
+
+const RAW_HTML = /<\/?(b|i|em|strong|code|span|mark|a|div|p|br|script|img|svg|iframe|style)\b/i;
+const EL_IDS = new Set<string>([...HEXES.map(h => h.id), 'user', 'np']);
+
+const bubbleStrings = (b: Bubble | ExplorerLesson['items'][number]['terminal'], out: string[]) => {
+  out.push(b.who);
+  Object.values(b.tabs).forEach(([c, o]) => out.push(c, o));
+};
+
+/** Every string a lesson can show. */
+function strings(l: Lesson): string[] {
+  const out: string[] = [l.title, l.sub, l.docs.label];
+  if (l.format === 'steps') {
+    const scene = (s: Scene) => (s.bubbles ?? []).forEach(b => bubbleStrings(b, out));
+    l.steps.forEach(s => { out.push(s.label, s.title, s.text, s.key, ...s.facts); scene(s.scene); });
+    l.practice.forEach(q => { out.push(q.title, q.prompt, ...q.options.flatMap(o => [o.t, o.why])); scene(q.scene); });
+  } else {
+    out.push(l.frame, l.intro.title, l.intro.text, l.intro.key, ...l.intro.facts);
+    l.links.forEach(k => out.push(k.label));
+    l.items.forEach(i => {
+      out.push(i.label, i.kicker, i.watches, i.acts, i.summary, i.key, ...i.facts);
+      bubbleStrings(i.terminal, out);
+    });
+  }
+  return out;
+}
+
+const scenes = (l: StepsLesson): [string, Scene][] => [
+  ...l.steps.map((s, i): [string, Scene] => [`step ${i + 1}`, s.scene]),
+  ...l.practice.map((q, i): [string, Scene] => [`question ${i + 1}`, q.scene]),
+];
+
+describe('course', () => {
+  it('has unique lesson ids that all appear in the outline', () => {
+    const ids = lessons.map(l => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(course.some(c => c.id === id), `${id} missing from course`).toBe(true);
+  });
+});
+
+describe.each(lessons.map(l => [l.id, l] as const))('lesson %s (all formats)', (_id, lesson) => {
+  it('links to the official Kubernetes docs over https', () => {
+    expect(lesson.docs.url).toMatch(/^https:\/\/kubernetes\.io\//);
+  });
+
+  it('uses inline markup only: no raw HTML, no unbalanced markers', () => {
+    for (const str of strings(lesson)) {
+      expect(RAW_HTML.test(str), `raw HTML in: ${str}`).toBe(false);
+      for (const span of parse(str)) {
+        if (span.k === 'text') expect(/\*\*|`|\{(good|bad|mark|dim)\|/.test(span.v), `unbalanced markup in: ${str}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(l => [l.id, l] as const))('steps lesson %s', (_id, lesson) => {
+  it('has steps with every required field', () => {
+    expect(lesson.steps.length).toBeGreaterThan(0);
+    for (const s of lesson.steps) {
+      for (const f of [s.label, s.title, s.text, s.key]) expect(f.trim().length, `empty field in "${s.title}"`).toBeGreaterThan(0);
+      expect(s.facts.length, `"${s.title}" needs facts`).toBeGreaterThan(0);
+    }
+  });
+
+  it('references only real elements and anchors in every scene', () => {
+    for (const [where, s] of scenes(lesson)) {
+      for (const id of s.focus ?? []) expect(EL_IDS.has(id), `${where}: unknown focus "${id}"`).toBe(true);
+      for (const path of s.flows ?? []) {
+        expect(path.length, `${where}: a flow needs 2+ points`).toBeGreaterThanOrEqual(2);
+        for (const p of path) if (typeof p === 'string') expect(p in POS, `${where}: unknown flow point "${p}"`).toBe(true);
+      }
+      for (const b of s.bubbles ?? []) {
+        if (typeof b.at === 'string') expect(b.at in POS, `${where}: unknown bubble anchor "${b.at}"`).toBe(true);
+        expect(Object.keys(b.tabs).length, `${where}: bubble needs a tab`).toBeGreaterThan(0);
+        if (b.tab) expect(b.tab in b.tabs, `${where}: default tab "${b.tab}" missing`).toBe(true);
+      }
+    }
+  });
+
+  it('has exactly one correct answer per question and a valid review link', () => {
+    for (const q of lesson.practice) {
+      expect(q.options.length).toBeGreaterThanOrEqual(2);
+      expect(q.options.length).toBeLessThanOrEqual(4);
+      expect(q.options.filter(o => o.ok).length, `"${q.title}" must have exactly one correct option`).toBe(1);
+      expect(q.review).toBeGreaterThanOrEqual(0);
+      expect(q.review).toBeLessThan(lesson.steps.length);
+      for (const o of q.options) expect(o.why.trim().length, `"${q.title}": every option needs an explanation`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe.each(lessons.filter((l): l is ExplorerLesson => l.format === 'explorer').map(l => [l.id, l] as const))('explorer lesson %s', (_id, lesson) => {
+  it('has unique items with complete content', () => {
+    const ids = lesson.items.map(i => i.id);
+    expect(new Set(ids).size, 'duplicate item ids').toBe(ids.length);
+    expect(lesson.items.length).toBeGreaterThanOrEqual(2);
+    for (const i of lesson.items) {
+      for (const f of [i.label, i.watches, i.acts, i.summary, i.key]) expect(f.trim().length, `empty field in "${i.label}"`).toBeGreaterThan(0);
+      expect(i.facts.length, `"${i.label}" needs facts`).toBeGreaterThan(0);
+      expect(i.icon in ICONS, `"${i.label}": unknown icon`).toBe(true);
+      expect(Object.keys(i.terminal.tabs).length).toBeGreaterThan(0);
+      if (i.terminal.tab) expect(i.terminal.tab in i.terminal.tabs, `"${i.label}": default tab missing`).toBe(true);
+    }
+  });
+
+  it('keeps every item inside the frame without overlapping another', () => {
+    const f = EXPLORER.frame, R = 34;
+    for (const i of lesson.items) {
+      expect(i.x - R, `${i.label} left of frame`).toBeGreaterThanOrEqual(f.x);
+      expect(i.x + R, `${i.label} right of frame`).toBeLessThanOrEqual(f.x + f.w);
+      expect(i.y - R, `${i.label} above frame`).toBeGreaterThanOrEqual(f.y);
+      expect(i.y + R + 24, `${i.label} label below frame`).toBeLessThanOrEqual(f.y + f.h);
+    }
+    for (const a of lesson.items) for (const b of lesson.items) {
+      if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.label} overlaps ${b.label}`).toBeGreaterThan(2 * R + 20);
+    }
+  });
+
+  it('links only items that exist', () => {
+    const ids = new Set(lesson.items.map(i => i.id));
+    for (const l of lesson.links) {
+      expect(ids.has(l.from), `link from unknown "${l.from}"`).toBe(true);
+      expect(ids.has(l.to), `link to unknown "${l.to}"`).toBe(true);
+    }
+  });
+});
+
+describe('markup parser', () => {
+  it('renders plain text and styles, and never produces HTML', () => {
+    expect(parse('a **b** `c` *d* {bad|e} f')).toEqual([
+      { k: 'text', v: 'a ' }, { k: 'b', v: 'b' }, { k: 'text', v: ' ' }, { k: 'code', v: 'c' }, { k: 'text', v: ' ' },
+      { k: 'i', v: 'd' }, { k: 'text', v: ' ' }, { k: 'bad', v: 'e' }, { k: 'text', v: ' f' },
+    ]);
+    expect(parse('<img src=x onerror=alert(1)>')).toEqual([{ k: 'text', v: '<img src=x onerror=alert(1)>' }]);
+  });
+});

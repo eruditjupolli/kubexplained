@@ -1,0 +1,103 @@
+/* The lesson data model. TypeScript rejects typos in element ids at compile time;
+   tests/lessons.test.ts checks the rules a type can't (one right answer, valid markup, ...). */
+
+/** Anchor points on the stage that bubbles and flows can attach to. */
+export type PosId =
+  | 'user' | 'api' | 'etcd' | 'sched' | 'ctrl'
+  | 'k1' | 'p1' | 'k2' | 'p2' | 'np-placed' | 'k3' | 'p3' | 'np-pending';
+
+/** Elements that can be highlighted (everything else dims). */
+export type ElId = 'user' | 'api' | 'etcd' | 'sched' | 'ctrl' | 'k1' | 'k2' | 'k3' | 'p1' | 'p2' | 'p3' | 'np';
+
+export type Waypoint = PosId | readonly [x: number, y: number];
+export type IconName = 'api' | 'etcd' | 'sched' | 'ctrl' | 'kubelet' | 'pod' | 'deploy' | 'replicaset' | 'job' | 'node' | 'endpoints' | 'sa';
+export type Side = 'top' | 'bottom' | 'left' | 'right';
+
+/** [command, output]. Both are inline markup (see lib/markup.ts). */
+export type TermTab = readonly [cmd: string, out: string];
+
+export interface Bubble {
+  at: Waypoint;
+  /** Width as a percentage of the stage (default ~27). */
+  width?: number;
+  who: string;
+  side?: Side;
+  dx?: number;
+  dy?: number;
+  /** Which tab is open first (defaults to the first one). */
+  tab?: string;
+  tabs: Record<string, TermTab>;
+}
+
+export interface Scene {
+  focus?: ElId[];
+  newpod?: 'pending' | 'placed' | 'running';
+  flows?: Waypoint[][];
+  bubbles?: Bubble[];
+  /** [running, pending] shown in the status chip. */
+  pods?: readonly [running: number, pending: number];
+}
+
+export interface Step {
+  label: string;
+  kind: 'CONCEPT' | 'PROBLEM' | 'RECAP';
+  title: string;
+  text: string;
+  key: string;
+  facts: string[];
+  scene: Scene;
+}
+
+export interface Option { t: string; ok?: boolean; why: string }
+
+export interface Question {
+  title: string;
+  /** Index of the lesson step to link back to. */
+  review: number;
+  prompt: string;
+  scene: Scene;
+  options: Option[];
+}
+
+interface LessonBase {
+  id: string;
+  title: string;
+  sub: string;
+  level: 'Beginner' | 'Intermediate' | 'Advanced';
+  minutes: number;
+  docs: { label: string; url: string };
+}
+
+/** Guided walkthrough on the cluster stage, with an optional Practice quiz. */
+export interface StepsLesson extends LessonBase {
+  format: 'steps';
+  steps: Step[];
+  practice: Question[];
+}
+
+export interface ExplorerItem {
+  id: string;
+  label: string;
+  icon: IconName;
+  /** Position on the stage (viewBox 960x600), inside the frame. */
+  x: number;
+  y: number;
+  kicker: string;
+  watches: string;
+  acts: string;
+  summary: string;
+  key: string;
+  facts: string[];
+  terminal: { who: string; tab?: string; tabs: Record<string, TermTab> };
+}
+
+/** Free exploration: click any item on the stage and the side panel switches to it. */
+export interface ExplorerLesson extends LessonBase {
+  format: 'explorer';
+  frame: string;
+  intro: { title: string; text: string; key: string; facts: string[] };
+  items: ExplorerItem[];
+  links: { from: string; to: string; label: string }[];
+}
+
+export type Lesson = StepsLesson | ExplorerLesson;

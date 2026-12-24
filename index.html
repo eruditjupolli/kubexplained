@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubexplained — Kubernetes, visually</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#learn/0">
+    <svg class="helm" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M16 13V4"/><path d="M18.4 14.2l6.9-5.5"/><path d="M19 16.9l8.6 2"/><path d="M17.2 19.2l3.8 7.9"/><path d="M14.8 19.2l-3.8 7.9"/><path d="M13 16.9l-8.6 2"/><path d="M13.6 14.2L6.7 8.7"/></g></svg>
+    <span>Kub<em>explained</em></span>
+  </a>
+
+  <div class="picker">
+    <button id="lesson-btn" class="picker-btn" aria-haspopup="true" aria-expanded="false"></button>
+    <div id="lesson-menu" class="menu" hidden></div>
+  </div>
+
+  <nav class="seg" aria-label="Mode">
+    <button id="mode-learn">Learn</button>
+    <button id="mode-practice">Practice</button>
+  </nav>
+  <button id="theme" class="icon-btn" aria-label="Toggle light / dark">◐</button>
+</header>
+
+<div class="layout">
+  <section class="stage-card">
+    <div class="stage-top">
+      <div class="status" id="status"></div>
+      <div class="tools">
+        <button id="replay" class="icon-btn sm" title="Replay (R)" aria-label="Replay">↻</button>
+        <button id="pause" class="icon-btn sm" title="Pause (Space)" aria-label="Pause">❚❚</button>
+      </div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <aside class="panel" id="card"></aside>
+</div>
+
+<script src="js/stage.js"></script>
+<script src="js/lessons/01-cluster-anatomy.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

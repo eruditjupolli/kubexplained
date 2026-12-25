@@ -64,7 +64,7 @@
         <Cluster {scene} />
         {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
         {#if ex && ex.at}
-          <Hotspot at={ex.at} {open} label="inspect" onclick={() => (open = !open)} />
+          {#if !open}<Hotspot at={ex.at} {open} label="inspect" onclick={() => (open = true)} />{/if}
           {#if open}<Bubble bubble={{ at: ex.at, who: ex.who, tab: ex.tab, tabs: ex.tabs, side: ex.side ?? 'right', dy: 4 }} onclose={() => (open = false)} />{/if}
         {/if}
       </div>

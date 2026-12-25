@@ -217,8 +217,10 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 @media (prefers-reduced-motion:reduce){.hs-dot{animation:none}}
 .openterm:not(.static){position:absolute;left:50%;bottom:11%;transform:translateX(-50%);z-index:7}
 .openterm.static{margin-top:.9em;align-self:flex-start;font-size:.95em}
-.term .x{margin-left:auto;border:0;background:none;color:#8a9bbd;font:700 1.4em/1 var(--sans);cursor:pointer;padding:0 .2em}
-.term .x:hover{color:#fff}
+.term .bar .who{flex:1;min-width:0}
+.term .x{flex:none;display:grid;place-items:center;width:1.9em;height:1.9em;margin:-.3em -.35em -.3em 0;border:1px solid #2b3a57;border-radius:.5em;background:#0b111c;color:#c9d4e8;font:600 1.15em/1 var(--sans);cursor:pointer}
+.term .x:hover{background:#ff5f5733;border-color:#ff5f57;color:#fff}
+.term .x:focus-visible{outline:2px solid var(--docker);outline-offset:1px}
 .docaside{display:flex;flex-direction:column;gap:1em}
 .hintcard{align-items:flex-start}
 

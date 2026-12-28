@@ -1,6 +1,8 @@
 <script lang="ts">
   import Cluster from './Cluster.svelte';
   import WorkloadStage from './WorkloadStage.svelte';
+  import Playground from './Playground.svelte';
+  import { simulate, type RolloutParams } from '../lib/rollout';
   import Bubble from './Bubble.svelte';
   import Hotspot from './Hotspot.svelte';
   import Strip from './Strip.svelte';
@@ -18,7 +20,25 @@
 
   const step = $derived(Math.min(n ?? 0, lesson.steps.length - 1));
   const q = $derived(Math.min(n ?? 0, lesson.practice.length - 1));
-  const scene = $derived(mode === 'learn' ? lesson.steps[step].scene : lesson.practice[q].scene);
+  const baseScene = $derived(mode === 'learn' ? lesson.steps[step].scene : lesson.practice[q].scene);
+
+  // Playground: the learner's settings drive a simulated rolling update.
+  let pg = $state<RolloutParams>({ replicas: 3, maxSurge: 1, maxUnavailable: 0, startTicks: 2, broken: false });
+  const sim = $derived(simulate(pg));
+  const showPg = $derived(mode === 'learn' && !!lesson.steps[step].playground);
+  const frames = $derived(showPg ? [...sim.frames, sim.frames[sim.frames.length - 1], sim.frames[sim.frames.length - 1]] : baseScene.frames);
+  const cap = $derived(frames ? Math.max(0, ...frames.flatMap(f => f.rows.map(r => Math.max(r.want, r.pods.length)))) : undefined);
+
+  // Animation clock: loops through the frames of a scene. Reduced motion shows the final frame only.
+  let fi = $state(0);
+  $effect(() => { void frames; void replay; fi = 0; });
+  $effect(() => {
+    if (!frames || frames.length < 2 || ui.paused || ui.reduced) return;
+    const id = setInterval(() => { fi = (fi + 1) % frames.length; }, baseScene.frameMs ?? 1500);
+    return () => clearInterval(id);
+  });
+  const frame = $derived(frames ? frames[ui.reduced ? frames.length - 1 : Math.min(fi, frames.length - 1)] : undefined);
+  const scene = $derived(frame ? { ...baseScene, ...frame } : baseScene);
   const key = $derived(`${mode}/${mode === 'learn' ? step : q}/${replay}`);
   const ex = $derived(mode === 'learn' ? lesson.steps[step].example : undefined);
   // A new step starts with the terminal closed.
@@ -63,7 +83,7 @@
     </div>
     {#key key}
       <div class="stage">
-        {#if lesson.stage === 'workload'}<WorkloadStage {scene} />{:else}<Cluster {scene} />{/if}
+        {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else}<Cluster {scene} />{/if}
         {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
         {#if ex && ex.at}
           {#if !open}<Hotspot at={ex.at} {open} label="inspect" onclick={() => (open = true)} />{/if}
@@ -80,7 +100,9 @@
 
   {#if mode === 'learn'}
     {#key step}
-      <LearnPanel {lesson} {step} {practiceReady} onnav={i => go('learn', i)} onfinish={() => (practiceReady ? go('practice', 0) : go('learn', 0))} />
+      <LearnPanel {lesson} {step} {practiceReady} onnav={i => go('learn', i)} onfinish={() => (practiceReady ? go('practice', 0) : go('learn', 0))}>
+      {#if showPg}<Playground bind:pg stats={sim.stats} onreplay={() => replay++} />{/if}
+    </LearnPanel>
     {/key}
   {:else}
     {#key `${q}/${replay}`}

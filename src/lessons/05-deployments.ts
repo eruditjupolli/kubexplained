@@ -2,7 +2,8 @@
    Sources: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
             https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
    Terminal output is illustrative: written to look like real kubectl output, not captured. */
-import type { DeployInfo, RsRow, Scene, StepsLesson } from '../lib/types';
+import type { DeployInfo, Frame, RsRow, Scene, StepsLesson } from '../lib/types';
+import { simulate } from '../lib/rollout';
 
 const mark = (t: string) => `{mark|${t}}`;
 const bad = (t: string) => `{bad|${t}}`;
@@ -13,6 +14,14 @@ const dep = (image: string, replicas = 3): DeployInfo => ({ name: 'web', image, 
 const v1 = (pods: RsRow['pods'], want = 3): RsRow => ({ id: 'old', name: 'web-6f9c7d8b5', image: 'web:1.0', want, pods });
 const v2 = (pods: RsRow['pods'], want = 3, image = 'web:1.1'): RsRow => ({ id: 'new', name: 'web-5d7b9c6f4', image, want, pods });
 const run = (n: number): RsRow['pods'] => Array.from({ length: n }, () => 'running' as const);
+
+// The default rolling update (3 replicas, maxSurge 1, maxUnavailable 0), cut into the three steps that tell it.
+const rollout = simulate({ replicas: 3, maxSurge: 1, maxUnavailable: 0, startTicks: 2, broken: false }).frames;
+const last = rollout[rollout.length - 1];
+const HOLD = 1;
+
+const heal = (caption: string, pods: RsRow['pods']): Frame => ({ rows: [v1(pods)], hl: ['old'], caption });
+const scale = (n: number, pods: RsRow['pods'], caption: string): Frame => ({ deploy: dep('web:1.1', n), rows: [v2(pods, n)], hl: ['deploy', 'new'], caption });
 
 /** Practice scene with a terminal bubble (the evidence). */
 const withTerm = (s: Scene, at: readonly [number, number], who: string, tabs: Record<string, readonly [string, string]>, side: 'left' | 'right' | 'top' | 'bottom' = 'right'): Scene =>
@@ -48,7 +57,7 @@ export const deployments: StepsLesson = {
         'The ReplicaSet recognizes its Pods by **label**, not by name. Any Pod carrying the right labels is counted, which is why the selector in the manifest has to match the template labels, as you saw in the manifest lesson.',
       ],
       example: {
-        who: 'ReplicaSet web-6f9c7d8b5', at: [480, 345], side: 'top', tab: 'rs', tabs: {
+        who: 'ReplicaSet web-6f9c7d8b5', at: [480, 300], side: 'top', tab: 'rs', tabs: {
           rs: ['kubectl get rs', `NAME            DESIRED   CURRENT   READY   AGE\nweb-6f9c7d8b5   3         3         3       4m`],
           pods: ['kubectl get pods -l app=web', `NAME                  READY   STATUS    AGE\nweb-6f9c7d8b5-4xk2p   1/1     ${good('Running')}   4m\nweb-6f9c7d8b5-9tq7m   1/1     ${good('Running')}   4m\nweb-6f9c7d8b5-b2n8c   1/1     ${good('Running')}   4m`],
         },
@@ -66,14 +75,24 @@ export const deployments: StepsLesson = {
         'If you try this on a real cluster, the whole thing takes a few seconds. Delete a Pod that belongs to a Deployment and run `kubectl get pods` straight away to watch it happen.',
       ],
       example: {
-        who: 'delete one, watch it return', at: [480, 345], side: 'top', tab: 'watch', tabs: {
+        who: 'delete one, watch it return', at: [480, 300], side: 'top', tab: 'watch', tabs: {
           watch: ['kubectl delete pod web-6f9c7d8b5-4xk2p && kubectl get pods', `pod "web-6f9c7d8b5-4xk2p" deleted\nNAME                  READY   STATUS\nweb-6f9c7d8b5-4xk2p   1/1     ${bad('Terminating')}\nweb-6f9c7d8b5-9tq7m   1/1     Running\nweb-6f9c7d8b5-b2n8c   1/1     Running\nweb-6f9c7d8b5-h3v6j   0/1     ${mark('ContainerCreating')}`],
         },
       },
       tips: [
         { kind: 'tip', text: 'Do not delete Pods to *restart* an app unless you mean it. The replacement starts from scratch, so any data inside the old Pod is lost.' },
       ],
-      scene: { rows: [v1(['running', 'terminating', 'running', 'pending'])] },
+      scene: {
+        rows: [v1(['running', 'terminating', 'running', 'pending'])],
+        frames: [
+          heal('Three Pods run. The ReplicaSet wants 3.', run(3)),
+          heal('One Pod is deleted. Only 2 are ready.', ['running', 'terminating', 'running']),
+          heal('The ReplicaSet controller creates a replacement.', ['running', 'terminating', 'running', 'pending']),
+          heal('The new Pod is ready. Back to 3 of 3.', run(3)),
+          heal('Three Pods run. The ReplicaSet wants 3.', run(3)),
+        ],
+        frameMs: 1700,
+      },
     },
     {
       label: 'Deployment', kind: 'CONCEPT', title: 'A Deployment manages ReplicaSets',
@@ -99,7 +118,7 @@ export const deployments: StepsLesson = {
         'The new ReplicaSet starts with just one Pod, shown pending. The old one still has all three, so users keep getting answers. Kubernetes does not stop the old version until the new one has proven it works. That is what makes a rolling update safe.',
       ],
       example: {
-        who: 'two ReplicaSets, side by side', at: [710, 345], side: 'left', tab: 'rs', tabs: {
+        who: 'two ReplicaSets, side by side', at: [710, 300], side: 'left', tab: 'rs', tabs: {
           rs: ['kubectl get rs', `NAME            DESIRED   CURRENT   READY   AGE\nweb-6f9c7d8b5   3         3         3       12m\nweb-5d7b9c6f4   1         1         0       3s`],
           status: ['kubectl rollout status deployment/web', `Waiting for deployment "web" rollout to finish:\n1 out of 3 new replicas have been updated...`],
         },
@@ -107,7 +126,10 @@ export const deployments: StepsLesson = {
       tips: [
         { kind: 'tip', text: 'Start a rollout from the command line with `kubectl set image deployment/web web=web:1.1`, or edit the manifest and apply it again.' },
       ],
-      scene: { deploy: dep('web:1.1'), rows: [v1(run(3)), v2(['pending'], 1)], hl: ['deploy', 'old', 'new'] },
+      scene: {
+        deploy: dep('web:1.1'), rows: [v1(run(3)), v2(['pending'], 1)], hl: ['deploy', 'old', 'new'],
+        frames: rollout.slice(0, 3), frameMs: 1800,
+      },
     },
     {
       label: 'Rolling', kind: 'CONCEPT', title: 'Old Pods give way, one step at a time',
@@ -117,14 +139,17 @@ export const deployments: StepsLesson = {
         'This is why a rolling update causes no downtime: at every moment there are enough ready Pods to answer requests.',
       ],
       example: {
-        who: 'rollout in progress', at: [710, 345], side: 'left', tab: 'pods', tabs: {
+        who: 'rollout in progress', at: [710, 300], side: 'left', tab: 'pods', tabs: {
           pods: ['kubectl get pods -l app=web', `NAME                  READY   STATUS\nweb-6f9c7d8b5-9tq7m   1/1     Running\nweb-6f9c7d8b5-b2n8c   1/1     Running\nweb-6f9c7d8b5-4xk2p   1/1     ${bad('Terminating')}\nweb-5d7b9c6f4-m2x9q   1/1     ${good('Running')}\nweb-5d7b9c6f4-t8w5z   0/1     ${mark('ContainerCreating')}`],
         },
       },
       tips: [
         { kind: 'fun', text: 'With 3 replicas the defaults allow **at most 4 Pods** at the same time (3 + 25% rounded up) and **at least 3 ready**. Count the Pods on the diagram.' },
       ],
-      scene: { deploy: dep('web:1.1'), rows: [v1(['running', 'running', 'terminating']), v2(['running', 'pending'], 2)], hl: ['old', 'new'] },
+      scene: {
+        deploy: dep('web:1.1'), rows: [v1(['running', 'running', 'terminating']), v2(['running', 'pending'], 2)], hl: ['old', 'new'],
+        frames: rollout.slice(2, 9), frameMs: 1500,
+      },
     },
     {
       label: 'Rollout done', kind: 'CONCEPT', title: 'The old ReplicaSet is kept, at zero',
@@ -133,7 +158,7 @@ export const deployments: StepsLesson = {
         'Kubernetes keeps the old ReplicaSets on purpose, 10 by default (`revisionHistoryLimit`). They are the history of your Deployment, and they are what makes a **rollback** fast: to go back to `web:1.0`, the Deployment only needs to scale the old ReplicaSet up again and the new one down.',
       ],
       example: {
-        who: 'rollout complete', at: [710, 345], side: 'left', tab: 'history', tabs: {
+        who: 'rollout complete', at: [710, 300], side: 'left', tab: 'history', tabs: {
           history: ['kubectl rollout history deployment/web', `REVISION  CHANGE-CAUSE\n1         <none>\n2         <none>`],
           rs: ['kubectl get rs', `NAME            DESIRED   CURRENT   READY\nweb-6f9c7d8b5   ${dim('0')}         ${dim('0')}         ${dim('0')}\nweb-5d7b9c6f4   3         3         3`],
         },
@@ -141,7 +166,10 @@ export const deployments: StepsLesson = {
       tips: [
         { kind: 'tip', text: 'Add `--record`-style notes with an annotation such as `kubernetes.io/change-cause` so the history column says *why* each revision exists.' },
       ],
-      scene: { deploy: dep('web:1.1'), rows: [v1([], 0), v2(run(3))], hl: ['old', 'new'] },
+      scene: {
+        deploy: dep('web:1.1'), rows: [v1([], 0), v2(run(3))], hl: ['old', 'new'],
+        frames: [...rollout.slice(8), ...Array<Frame>(HOLD + 2).fill(last)], frameMs: 1600,
+      },
     },
     {
       label: 'Bad release', kind: 'PROBLEM', title: 'A broken version stalls safely',
@@ -151,7 +179,7 @@ export const deployments: StepsLesson = {
         'The fix is one command: `kubectl rollout undo deployment/web`. It scales the old ReplicaSet back to the full count and removes the broken one. Alternatively you can push a fixed image, which starts a new rollout.',
       ],
       example: {
-        who: 'a rollout that cannot finish', at: [710, 345], side: 'left', tab: 'status', tabs: {
+        who: 'a rollout that cannot finish', at: [710, 300], side: 'left', tab: 'status', tabs: {
           status: ['kubectl rollout status deployment/web', `Waiting for deployment "web" rollout to finish:\n1 out of 3 new replicas have been updated...\n${bad('error: deployment "web" exceeded its progress deadline')}`],
           pods: ['kubectl get pods -l app=web', `NAME                  READY   STATUS\nweb-6f9c7d8b5-4xk2p   1/1     Running\nweb-6f9c7d8b5-9tq7m   1/1     Running\nweb-6f9c7d8b5-b2n8c   1/1     Running\nweb-5d7b9c6f4-m2x9q   0/1     ${bad('CrashLoopBackOff')}`],
           undo: ['kubectl rollout undo deployment/web', good('deployment.apps/web rolled back')],
@@ -169,7 +197,7 @@ export const deployments: StepsLesson = {
         'This gives you a simple rule to remember. **Change the template** (the image, the environment, the resources) and you get a new ReplicaSet and a rolling update. **Change only the count** and you get the same ReplicaSet with more or fewer Pods.',
       ],
       example: {
-        who: 'scale to five', at: [480, 345], side: 'top', tab: 'scale', tabs: {
+        who: 'scale to five', at: [480, 300], side: 'top', tab: 'scale', tabs: {
           scale: ['kubectl scale deployment/web --replicas=5', `deployment.apps/web scaled`],
           rs: ['kubectl get rs', `NAME            DESIRED   CURRENT   READY\nweb-5d7b9c6f4   ${mark('5')}         5         5`],
         },
@@ -177,17 +205,32 @@ export const deployments: StepsLesson = {
       tips: [
         { kind: 'tip', text: 'Scaling by hand is fine for learning. For real traffic, a **HorizontalPodAutoscaler** changes the replica count for you based on load.' },
       ],
-      scene: { deploy: dep('web:1.1', 5), rows: [v2(run(5), 5)], hl: ['new'] },
+      scene: {
+        deploy: dep('web:1.1', 5), rows: [v2(run(5), 5)], hl: ['new'],
+        frames: [
+          scale(3, run(3), 'replicas: 3. The ReplicaSet holds 3 Pods.'),
+          scale(4, [...run(3), 'pending'], 'replicas: 4. The same ReplicaSet adds a Pod.'),
+          scale(4, run(4), 'replicas: 4. Ready.'),
+          scale(5, [...run(4), 'pending'], 'replicas: 5. One more.'),
+          scale(5, run(5), 'replicas: 5. Ready.'),
+          scale(5, run(5), 'replicas: 5. Ready.'),
+          scale(3, [...run(3), 'terminating', 'terminating'], 'replicas: 3. The ReplicaSet removes two Pods.'),
+          scale(3, run(3), 'Back to 3. No new ReplicaSet was ever created.'),
+        ],
+        frameMs: 1500,
+      },
     },
     {
       label: 'Recap', kind: 'RECAP', title: 'Deployment, ReplicaSet, Pods',
       body: [
         'A **ReplicaSet** holds a number of identical Pods and replaces any that disappear. A **Deployment** sits above it and manages ReplicaSets: a new Pod template means a new ReplicaSet and a rolling update, while only a new replica count means scaling the same one.',
         'During an update the old ReplicaSet shrinks as the new one grows, and Kubernetes only removes old Pods once new ones are ready. If the new version is broken, the rollout stops by itself and the old Pods keep serving until you roll back.',
+        'Now try it yourself. Use the playground below to change the replica count, **maxSurge** and **maxUnavailable**, and watch how the update changes. Try making the new version broken, or set both limits to zero.',
       ],
       tips: [
         { kind: 'tip', text: 'When a release goes wrong, start with `kubectl rollout status`, then `kubectl get rs` to see which version is holding the Pods, then `kubectl logs` on the new Pod.' },
       ],
+      playground: true,
       scene: { deploy: dep('web:1.1'), rows: [v1([], 0), v2(run(3))], hl: ['deploy', 'new'] },
     },
   ],

@@ -46,11 +46,25 @@ export interface RsRow {
 
 export interface DeployInfo { name: string; image: string; replicas: number }
 
+/** One picture of the workload stage. A scene can play a list of them in a loop. */
+export interface Frame {
+  deploy?: DeployInfo;
+  rows: RsRow[];
+  hl?: ('deploy' | 'old' | 'new')[];
+  /** Short line shown under the diagram while this frame is on screen. */
+  caption?: string;
+}
+
 export interface Scene {
   /** Workload stage only. */
   deploy?: DeployInfo;
   rows?: RsRow[];
   hl?: ('deploy' | 'old' | 'new')[];
+  caption?: string;
+  /** Looping animation: each frame replaces deploy/rows/hl/caption in turn. */
+  frames?: Frame[];
+  /** Milliseconds per frame (default 1500). */
+  frameMs?: number;
   focus?: ElId[];
   newpod?: 'pending' | 'placed' | 'running';
   flows?: Waypoint[][];
@@ -81,6 +95,8 @@ export interface Step {
   body: string[];
   example?: Example;
   tips?: Tip[];
+  /** Show the interactive rolling-update playground under the text. */
+  playground?: boolean;
   /** Learn mode shows only the highlights and flows. Terminal bubbles appear in Practice. */
   scene: Scene;
 }

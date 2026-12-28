@@ -3,16 +3,18 @@
   import { hexPoints } from '../lib/layout';
   import type { PodState, Scene } from '../lib/types';
 
-  let { scene }: { scene: Scene } = $props();
+  let { scene, cap }: { scene: Scene; cap?: number } = $props();
   const rows = $derived(scene.rows ?? []);
   const dep = $derived(scene.deploy);
   const dim = (id: 'deploy' | 'old' | 'new') => !!scene.hl && !scene.hl.includes(id);
   const SUFFIX = { old: ['4xk2p', '9tq7m', 'b2n8c', 'h3v6j', 'd7r5w'], new: ['m2x9q', 't8w5z', 'k6c3f', 'p9s4v', 'r1y7n'] } as const;
-  const R = 26, SP = 84, PY = 345;
+  const R = 26, PY = 345;
   const cx = (i: number) => (rows.length === 1 ? 480 : i === 0 ? 250 : 710);
   const pw = (i: number) => (rows.length === 1 ? 600 : 440);
-  const slots = (i: number) => Math.max(rows[i].want, rows[i].pods.length);
-  const px = (i: number, k: number) => cx(i) + (k - (slots(i) - 1) / 2) * SP;
+  // `cap` keeps slot positions fixed while an animation adds and removes Pods.
+  const slots = (i: number) => Math.max(cap ?? 0, rows[i].want, rows[i].pods.length);
+  const sp = (i: number) => Math.min(84, (pw(i) - 64) / slots(i));
+  const px = (i: number, k: number) => cx(i) + (k - (slots(i) - 1) / 2) * sp(i);
   const ready = (i: number) => rows[i].pods.filter(p => p === 'running').length;
 </script>
 
@@ -32,8 +34,8 @@
       <text class="wl-sub left" x={cx(i) - pw(i) / 2 + 22} y="238">image {row.image}</text>
       {#each Array.from({ length: slots(i) }, (_s, k) => k) as k}
         {#if row.pods[k]}
-          {@render pod(row.pods[k], i, k, row.id)}
-        {:else}
+          <g class={['pod-fx', row.pods[k]]}>{@render pod(row.pods[k], i, k, row.id)}</g>
+        {:else if k < row.want}
           <polygon class="wl-slot" points={hexPoints(px(i, k), PY, R)} />
           <text class="lbl dimtxt" x={px(i, k)} y={PY + R + 17}>missing</text>
         {/if}
@@ -41,6 +43,7 @@
       <text class="wl-count" x={cx(i)} y="490">{row.kind === 'bare' ? `${ready(i)} running · wanted ${row.want}` : `${ready(i)} of ${row.want} ready`}</text>
     </g>
   {/each}
+  {#if scene.caption}<text class="wl-cap" x="480" y="568">{scene.caption}</text>{/if}
 </svg>
 
 {#snippet pod(st: PodState, i: number, k: number, rid: string)}

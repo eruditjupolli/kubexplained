@@ -1,10 +1,11 @@
 <script lang="ts">
   import Article from './Article.svelte';
+  import type { Snippet } from 'svelte';
   import type { StepsLesson } from '../lib/types';
 
-  let { lesson, step, practiceReady, onnav, onfinish }: {
+  let { lesson, step, practiceReady, onnav, onfinish, children }: {
     lesson: StepsLesson; step: number; practiceReady: boolean;
-    onnav: (i: number) => void; onfinish: () => void;
+    onnav: (i: number) => void; onfinish: () => void; children?: Snippet;
   } = $props();
   const st = $derived(lesson.steps[step]);
   const n = $derived(lesson.steps.length);
@@ -18,7 +19,7 @@
       <span class={['tag', { problem: st.kind === 'PROBLEM', recap: st.kind === 'RECAP' }]}>{st.kind}</span>
     </div>
     <h2>{st.title}</h2>
-    <Article body={st.body} example={st.example} />
+    <Article body={st.body} tips={st.tips}>{@render children?.()}</Article>
     <div class="docs">Source: <a href={lesson.docs.url} target="_blank" rel="noopener noreferrer">{lesson.docs.label} ↗</a></div>
   </div>
   <div class="p-foot">

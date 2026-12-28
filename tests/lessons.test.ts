@@ -1,7 +1,7 @@
 /* Guards the lesson data. TypeScript catches wrong ids at compile time; these tests catch
    the content rules a type can't express. They run on every lesson automatically. */
 import { describe, expect, it } from 'vitest';
-import { course, lessons } from '../src/lessons';
+import { course, levels, levelOf, lessons } from '../src/lessons';
 import { EXPLORER, HEXES, POS, ICONS } from '../src/lib/layout';
 import { parse } from '../src/lib/markup';
 import { tokenize } from '../src/lib/yaml';
@@ -20,19 +20,19 @@ function strings(l: Lesson): string[] {
   const out: string[] = [l.title, l.sub, l.docs.label];
   if (l.format === 'steps') {
     const scene = (s: Scene) => (s.bubbles ?? []).forEach(b => bubbleStrings(b, out));
-    l.steps.forEach(s => { out.push(s.label, s.title, ...s.body); if (s.example) bubbleStrings(s.example, out); scene(s.scene); });
+    l.steps.forEach(s => { out.push(s.label, s.title, ...s.body, ...(s.tips ?? []).map(x => x.text)); if (s.example) bubbleStrings(s.example, out); scene(s.scene); });
     l.practice.forEach(q => { out.push(q.title, q.prompt, ...q.options.flatMap(o => [o.t, o.why])); scene(q.scene); });
   } else if (l.format === 'explorer') {
     out.push(l.frame, l.intro.title, ...l.intro.body);
     l.links.forEach(k => out.push(k.label));
     l.items.forEach(i => {
-      out.push(i.label, i.name, i.kicker, i.watches, i.acts, ...i.body);
+      out.push(i.label, i.name, i.kicker, i.watches, i.acts, ...i.body, ...(i.tips ?? []).map(x => x.text));
       bubbleStrings(i.example, out);
     });
   } else {
     out.push(l.intro.title, ...l.intro.body);
     l.fields.forEach(f => {
-      out.push(f.label, f.kicker, f.writer, f.needed, ...f.body);
+      out.push(f.label, f.kicker, f.writer, f.needed, ...f.body, ...(f.tips ?? []).map(x => x.text));
       bubbleStrings(f.example, out);
     });
   }
@@ -49,6 +49,14 @@ describe('course', () => {
     const ids = lessons.map(l => l.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(course.some(c => c.id === id), `${id} missing from course`).toBe(true);
+  });
+
+  it('lists every lesson once, under the level the lesson itself declares', () => {
+    expect(levels.map(l => l.id)).toEqual(['beginner', 'intermediate', 'advanced']);
+    const listed = course.filter(c => c.id).map(c => c.id!);
+    expect(new Set(listed).size, 'a lesson is listed twice').toBe(listed.length);
+    for (const l of lessons) expect(levelOf(l.id)?.title, `${l.id}: level in the outline differs from the lesson's own level`).toBe(l.level);
+    for (const c of course) if (c.id) expect(lessons.some(l => l.id === c.id), `outline points at unknown lesson ${c.id}`).toBe(true);
   });
 });
 
@@ -90,6 +98,159 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
         expect(Object.keys(b.tabs).length, `${where}: bubble needs a tab`).toBeGreaterThan(0);
         if (b.tab) expect(b.tab in b.tabs, `${where}: default tab "${b.tab}" missing`).toBe(true);
       }
+    }
+  });
+
+  it('puts every example terminal on a real stage element', () => {
+    for (const s of lesson.steps) if (s.example) {
+      expect(s.example.at, `step "${s.title}": example needs an anchor (at)`).toBeDefined();
+      if (typeof s.example.at === 'string') expect(s.example.at in POS, `step "${s.title}": unknown anchor "${s.example.at}"`).toBe(true);
+      if (s.example.tab) expect(s.example.tab in s.example.tabs).toBe(true);
+    }
+  });
+
+  it('workload lessons: every scene has a deploy or ReplicaSet rows that fit the stage', () => {
+    if (lesson.stage !== 'workload') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [{ deploy: s.deploy, rows: s.rows, hl: s.hl }, ...(s.frames ?? [])];
+      expect(s.frames === undefined || s.frames.length >= 2, `${where}: an animation needs 2+ frames`).toBe(true);
+      pictures.forEach((f, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(f.rows?.length, `${at}: workload scenes need 1-2 rows`).toBeGreaterThanOrEqual(1);
+        expect(f.rows!.length).toBeLessThanOrEqual(2);
+        for (const r of f.rows!) {
+          expect(Math.max(r.want, r.pods.length), `${at}: "${r.name}" has more than 6 slots`).toBeLessThanOrEqual(6);
+          expect(r.want).toBeGreaterThanOrEqual(0);
+        }
+        expect(new Set(f.rows!.map(r => r.id)).size, `${at}: duplicate row ids`).toBe(f.rows!.length);
+        for (const h of f.hl ?? []) expect(h === 'deploy' ? !!f.deploy : f.rows!.some(r => r.id === h), `${at}: highlight "${h}" does not exist`).toBe(true);
+      });
+    }
+  });
+
+  it('service lessons: every picture has valid Pods and a request that reaches a real Pod', () => {
+    if (lesson.stage !== 'service') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.svc, ...(s.frames ?? []).map(f => f.svc)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: service scenes need svc`).toBeDefined();
+        expect(v!.pods.length, `${at}: 1-4 Pods`).toBeGreaterThanOrEqual(1);
+        expect(v!.pods.length).toBeLessThanOrEqual(4);
+        if (v!.hit !== undefined && !v!.fail) {
+          const p = v!.pods[v!.hit];
+          expect(p, `${at}: hit points at a missing Pod`).toBeDefined();
+          expect(p.state, `${at}: a request reaches a Pod that cannot answer`).toBe('running');
+          expect(p.match !== false, `${at}: a request reaches a Pod the selector does not match`).toBe(true);
+        }
+        if (v!.entry) expect(v!.client?.outside, `${at}: an entry point needs a client outside the cluster`).toBe(true);
+      });
+    }
+  });
+
+  it('config lessons: every picture fits the stage and references real sources', () => {
+    if (lesson.stage !== 'config') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.cfg, ...(s.frames ?? []).map(f => f.cfg)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: config scenes need cfg`).toBeDefined();
+        expect(v!.sources.length, `${at}: 1-2 sources`).toBeGreaterThanOrEqual(1);
+        expect(v!.sources.length).toBeLessThanOrEqual(2);
+        for (const src of v!.sources) expect(src.entries.length, `${at}: "${src.name}" has more than 4 entries`).toBeLessThanOrEqual(4);
+        expect(v!.pod.env.length, `${at}: at most 4 env rows`).toBeLessThanOrEqual(4);
+        expect(v!.pod.files.length, `${at}: at most 4 file rows`).toBeLessThanOrEqual(4);
+        for (const r of [...v!.pod.env, ...v!.pod.files]) if (r.from) expect(v!.sources.some(x => x.id === r.from), `${at}: row "${r.k}" comes from a missing source`).toBe(true);
+        if (v!.flow) expect((v!.flow === 'env' ? v!.pod.env : v!.pod.files).length, `${at}: flow "${v!.flow}" has no rows to land on`).toBeGreaterThan(0);
+        if (v!.pod.files.length) expect(v!.pod.mountDir, `${at}: files need a mountDir`).toBeDefined();
+      });
+    }
+  });
+
+  it('ingress lessons: every picture has 1-2 Services, 0-2 Pods each, 1-3 rules, and a request that can land', () => {
+    if (lesson.stage !== 'ingress') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.ing, ...(s.frames ?? []).map(f => f.ing)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: ingress scenes need ing`).toBeDefined();
+        expect(v!.svcs.length, `${at}: 1-2 Services`).toBeGreaterThanOrEqual(1);
+        expect(v!.svcs.length).toBeLessThanOrEqual(2);
+        for (const sv of v!.svcs) expect(sv.pods.length, `${at}: "${sv.name}" has more than 2 Pods`).toBeLessThanOrEqual(2);
+        expect((v!.rules ?? []).length, `${at}: at most 3 rules`).toBeLessThanOrEqual(3);
+        for (const r of v!.rules ?? []) expect(v!.svcs.some(sv => sv.name === r.to), `${at}: rule points at missing Service "${r.to}"`).toBe(true);
+        if (v!.fail === 'ingress') expect(v!.ingress, `${at}: a failure at the Ingress needs an Ingress`).toBeDefined();
+        if (v!.fail === 'svc') expect(v!.hit, `${at}: a failure at a Service needs hit`).toBeDefined();
+        if (v!.hit) {
+          const sv = v!.svcs[v!.hit.svc];
+          expect(sv, `${at}: hit points at a missing Service`).toBeDefined();
+          if (v!.hit.pod !== undefined && !v!.fail) {
+            const p = sv.pods[v!.hit.pod];
+            expect(p, `${at}: hit points at a missing Pod`).toBeDefined();
+            expect(p.state, `${at}: a request reaches a Pod that cannot answer`).toBe('running');
+          }
+          if (v!.ingress && !v!.fail) expect(v!.ingress.controller, `${at}: a request is routed with no controller`).toBe(true);
+        }
+      });
+    }
+  });
+
+  it('scheduling lessons: every picture has 1-3 nodes whose Pods fit in the capacity bars', () => {
+    if (lesson.stage !== 'sched') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.sched, ...(s.frames ?? []).map(f => f.sched)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: scheduling scenes need sched`).toBeDefined();
+        expect(v!.nodes.length, `${at}: 1-3 nodes`).toBeGreaterThanOrEqual(1);
+        expect(v!.nodes.length).toBeLessThanOrEqual(3);
+        for (const nd of v!.nodes) {
+          expect(nd.pods.length, `${at}: "${nd.name}" has more than 4 Pods`).toBeLessThanOrEqual(4);
+          for (const k of ['cpu', 'mem'] as const) expect(nd.pods.reduce((a, p) => a + p[k], 0), `${at}: "${nd.name}" reserves more ${k} than it has`).toBeLessThanOrEqual(nd[k]);
+        }
+        if (v!.to !== undefined) {
+          const target = v!.nodes[v!.to];
+          expect(target, `${at}: "to" points at a missing node`).toBeDefined();
+          if (target.verdict) expect(target.verdict.ok, `${at}: the Pod is sent to a node that said no`).toBe(true);
+          expect(v!.pod, `${at}: "to" needs a Pod`).toBeDefined();
+        }
+        // The verdicts must agree with the arithmetic of the bars for a Pending Pod.
+        const rq = /cpu (\d+)m · mem (\d+)Mi/.exec(v!.pod?.req ?? '');
+        if (rq && v!.pod!.state === 'pending') {
+          const want = { cpu: Number(rq[1]), mem: Number(rq[2]) };
+          for (const nd of v!.nodes) {
+            const free = { cpu: nd.cpu - nd.pods.reduce((a, p) => a + p.cpu, 0), mem: nd.mem - nd.pods.reduce((a, p) => a + p.mem, 0) };
+            const fits = free.cpu >= want.cpu && free.mem >= want.mem;
+            const text = nd.verdict?.text ?? '';
+            if (/Insufficient cpu/.test(text)) expect(free.cpu < want.cpu, `${at}: "${nd.name}" says Insufficient cpu but has ${free.cpu}m free for ${want.cpu}m`).toBe(true);
+            if (/not enough memory/.test(text)) expect(free.mem < want.mem, `${at}: "${nd.name}" says not enough memory but has ${free.mem}Mi free for ${want.mem}Mi`).toBe(true);
+            if (nd.verdict?.ok) expect(fits, `${at}: "${nd.name}" is marked as fitting but has only ${free.cpu}m / ${free.mem}Mi free for ${want.cpu}m / ${want.mem}Mi`).toBe(true);
+          }
+        }
+        for (const m of v!.pod?.meters ?? []) expect(m.over === (m.use >= m.limit), `${at}: meter "${m.label}" over-flag does not match its numbers`).toBe(true);
+      });
+    }
+  });
+
+  it('triage lessons: the journey track is consistent and every card fits', () => {
+    if (lesson.stage !== 'triage') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.tri, ...(s.frames ?? []).map(f => f.tri)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: triage scenes need tri`).toBeDefined();
+        expect(v!.stages.length, `${at}: one entry per stage`).toBe(6);
+        const firstBad = v!.stages.findIndex(x => x !== 'ok');
+        // Passed stages come first, then at most one failure, then stages not looked at yet.
+        if (firstBad >= 0) expect(v!.stages.slice(firstBad + (v!.stages[firstBad] === 'fail' ? 1 : 0)).every(x => x === 'todo'), `${at}: stages after the first problem must be "todo"`).toBe(true);
+        expect(v!.stages.filter(x => x === 'fail').length, `${at}: at most one failing stage`).toBeLessThanOrEqual(1);
+        expect(v!.cards.length, `${at}: at most 4 cards`).toBeLessThanOrEqual(4);
+        for (const c of v!.cards) {
+          expect(c.title.length, `${at}: card title "${c.title}" is too long`).toBeLessThanOrEqual(19);
+          expect((c.lines ?? []).length, `${at}: card "${c.title}" has more than 3 lines`).toBeLessThanOrEqual(3);
+          for (const ln of c.lines ?? []) expect(ln.length, `${at}: line "${ln}" is too long for a card`).toBeLessThanOrEqual(26);
+        }
+      });
     }
   });
 

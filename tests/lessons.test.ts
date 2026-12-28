@@ -159,6 +159,34 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
     }
   });
 
+  it('ingress lessons: every picture has 1-2 Services, 0-2 Pods each, 1-3 rules, and a request that can land', () => {
+    if (lesson.stage !== 'ingress') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.ing, ...(s.frames ?? []).map(f => f.ing)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: ingress scenes need ing`).toBeDefined();
+        expect(v!.svcs.length, `${at}: 1-2 Services`).toBeGreaterThanOrEqual(1);
+        expect(v!.svcs.length).toBeLessThanOrEqual(2);
+        for (const sv of v!.svcs) expect(sv.pods.length, `${at}: "${sv.name}" has more than 2 Pods`).toBeLessThanOrEqual(2);
+        expect((v!.rules ?? []).length, `${at}: at most 3 rules`).toBeLessThanOrEqual(3);
+        for (const r of v!.rules ?? []) expect(v!.svcs.some(sv => sv.name === r.to), `${at}: rule points at missing Service "${r.to}"`).toBe(true);
+        if (v!.fail === 'ingress') expect(v!.ingress, `${at}: a failure at the Ingress needs an Ingress`).toBeDefined();
+        if (v!.fail === 'svc') expect(v!.hit, `${at}: a failure at a Service needs hit`).toBeDefined();
+        if (v!.hit) {
+          const sv = v!.svcs[v!.hit.svc];
+          expect(sv, `${at}: hit points at a missing Service`).toBeDefined();
+          if (v!.hit.pod !== undefined && !v!.fail) {
+            const p = sv.pods[v!.hit.pod];
+            expect(p, `${at}: hit points at a missing Pod`).toBeDefined();
+            expect(p.state, `${at}: a request reaches a Pod that cannot answer`).toBe('running');
+          }
+          if (v!.ingress && !v!.fail) expect(v!.ingress.controller, `${at}: a request is routed with no controller`).toBe(true);
+        }
+      });
+    }
+  });
+
   it('keeps terminal bubbles for Practice only (Learn scenes stay clean)', () => {
     for (const s of lesson.steps) expect(s.scene.bubbles, `step "${s.title}" has stage bubbles`).toBeUndefined();
   });

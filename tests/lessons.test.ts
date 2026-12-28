@@ -1,7 +1,7 @@
 /* Guards the lesson data. TypeScript catches wrong ids at compile time; these tests catch
    the content rules a type can't express. They run on every lesson automatically. */
 import { describe, expect, it } from 'vitest';
-import { course, lessons } from '../src/lessons';
+import { course, levels, levelOf, lessons } from '../src/lessons';
 import { EXPLORER, HEXES, POS, ICONS } from '../src/lib/layout';
 import { parse } from '../src/lib/markup';
 import { tokenize } from '../src/lib/yaml';
@@ -49,6 +49,14 @@ describe('course', () => {
     const ids = lessons.map(l => l.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(course.some(c => c.id === id), `${id} missing from course`).toBe(true);
+  });
+
+  it('lists every lesson once, under the level the lesson itself declares', () => {
+    expect(levels.map(l => l.id)).toEqual(['beginner', 'intermediate', 'advanced']);
+    const listed = course.filter(c => c.id).map(c => c.id!);
+    expect(new Set(listed).size, 'a lesson is listed twice').toBe(listed.length);
+    for (const l of lessons) expect(levelOf(l.id)?.title, `${l.id}: level in the outline differs from the lesson's own level`).toBe(l.level);
+    for (const c of course) if (c.id) expect(lessons.some(l => l.id === c.id), `outline points at unknown lesson ${c.id}`).toBe(true);
   });
 });
 

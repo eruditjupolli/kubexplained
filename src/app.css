@@ -32,7 +32,7 @@ a{color:var(--docker)}
 .picker-btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 14px;font-weight:600;display:flex;gap:10px;align-items:center}
 .picker-btn:hover{border-color:var(--k8s)}
 .picker-btn .n{color:var(--muted);font-family:var(--mono);font-size:12px}
-.menu{position:absolute;top:calc(100% + 8px);left:0;width:310px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow)}
+.menu{position:absolute;top:calc(100% + 8px);left:0;width:360px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow)}
 .menu button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px}
 .menu button:hover:not(:disabled){background:var(--card2)}
 .menu button.cur{background:color-mix(in srgb,var(--k8s) 18%,transparent)}
@@ -344,3 +344,12 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .tr-text{font:600 13px var(--sans);fill:var(--ink2)}
 .tr-arrow{stroke:var(--line);stroke-width:2;fill:none;stroke-dasharray:3 5}
 .status .p.bad i{background:#ff5f57}
+
+/* level selector inside the lesson menu */
+.menu .lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;margin:0 0 8px}
+.menu .lvl{display:flex;flex-direction:column;align-items:center;gap:1px;justify-content:center;padding:6px 4px;border-radius:8px;font-weight:700;font-size:13px;text-align:center}
+.menu .lvl .lc{font:600 11px var(--mono);color:var(--muted)}
+.menu .lvl.on{background:var(--k8s);color:#fff}
+.menu .lvl.on .lc{color:#ffffffcc}
+.menu .blurb{margin:0 10px 6px;font-size:12.5px;color:var(--ink2)}
+.menu .soonnote{margin:0 10px 8px;font-size:12px;color:var(--muted);border-left:3px solid var(--docker);padding-left:8px}

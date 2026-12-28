@@ -247,7 +247,7 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 @keyframes pod-in{from{opacity:0;transform:scale(.25)}to{opacity:1;transform:scale(1)}}
 @keyframes pod-out{to{opacity:.2;transform:scale(.78)}}
 @media (prefers-reduced-motion:reduce){.pod-fx,.pod-fx.terminating{animation:none}}
-.wl-cap{font:600 13px var(--sans);fill:var(--ink2);text-anchor:middle}
+.wl-cap{font:700 16px var(--sans);fill:var(--ink);text-anchor:middle}
 
 /* playground */
 .pg{margin:4px 0 16px;padding:14px 14px 4px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
@@ -268,3 +268,10 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .pg-btns{display:flex;gap:8px;margin:0 0 12px}
 .wl-sub.mismatch{fill:#ff7b72}
 .pod-fx.dim{opacity:.35}
+
+.pl-name{font:700 14px var(--sans);fill:var(--ink)}
+.pl-sub{font:600 12px var(--mono);fill:var(--muted)}
+.pl-sub.mismatch{fill:#ff7b72}
+.pl-check rect{fill:color-mix(in srgb,var(--ok) 22%,transparent);stroke:var(--ok);stroke-width:1.2}
+.pl-check.no rect{fill:#ff5f5722;stroke:#ff5f57}
+.pl-check text{font:700 12px var(--sans);fill:var(--ink);text-anchor:middle}

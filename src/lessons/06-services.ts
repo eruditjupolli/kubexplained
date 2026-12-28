@@ -15,6 +15,7 @@ const SVC = { name: 'web', type: 'ClusterIP', addr: '10.96.12.5:80', selector: '
 const pod = (i: number, state: SvcPod['state'] = 'running', sub: string = IP[i], match?: boolean): SvcPod => ({ name: `web-${i + 1}`, sub, state, match });
 const pods = (n: number, sub?: (i: number) => string): SvcPod[] => Array.from({ length: n }, (_, i) => pod(i, 'running', sub ? sub(i) : IP[i]));
 const view = (v: SvcView): SvcView => v;
+const chk = (p: SvcPod, ok: boolean, text: string): SvcPod => ({ ...p, check: { ok, text } });
 const frame = (caption: string, v: SvcView): Frame => ({ caption, svc: v });
 
 /** Practice scene with a terminal bubble (the evidence). */
@@ -51,7 +52,7 @@ export const services: StepsLesson = {
           frame('The new Pod has a new IP, but the client still calls the old one.', view({ client, pods: [pod(0, 'running', IP[3]), pod(1), pod(2)], calls: 'GET 10.1.0.4', hit: 0, fail: true })),
           frame('The request fails.', view({ client, pods: [pod(0, 'running', IP[3]), pod(1), pod(2)], calls: 'GET 10.1.0.4', hit: 0, fail: true })),
         ],
-        frameMs: 1900,
+        frameMs: 3400,
       },
     },
     {
@@ -68,7 +69,16 @@ export const services: StepsLesson = {
         },
       },
       tips: [{ kind: 'fun', text: 'The ClusterIP is not attached to any machine. No network card owns it. It only exists as a forwarding rule on every node.' }],
-      scene: { svc: base({ hit: 0 }) },
+      scene: {
+        svc: base({ hit: 0 }),
+        frames: [
+          frame('The client calls the Service address, not a Pod.', base({ calls: 'GET 10.96.12.5' })),
+          frame('Request 1: the Service passes it to web-1.', base({ hit: 0, calls: 'GET 10.96.12.5' })),
+          frame('Request 2: the Service passes it to web-2.', base({ hit: 1, calls: 'GET 10.96.12.5' })),
+          frame('Request 3: the Service passes it to web-3.', base({ hit: 2, calls: 'GET 10.96.12.5' })),
+        ],
+        frameMs: 3400,
+      },
     },
     {
       label: 'DNS names', kind: 'CONCEPT', title: 'Apps call a Service by name',
@@ -91,7 +101,7 @@ export const services: StepsLesson = {
           frame('Cluster DNS answers: web means 10.96.12.5.', base({ hit: 2, calls: 'web → 10.96.12.5' })),
           frame('The request goes to the Service, then to a Pod.', base({ hit: 0, calls: 'GET http://web' })),
         ],
-        frameMs: 1800,
+        frameMs: 3200,
       },
     },
     {
@@ -102,21 +112,30 @@ export const services: StepsLesson = {
         'This is the same idea you met in the manifest and Deployment lessons: Deployments find their Pods by label, and Services do too. Labels are the glue that holds the objects together.',
       ],
       example: {
-        who: 'which Pods match?', at: [730, 315], side: 'left', tab: 'labels', tabs: {
+        who: 'which Pods match?', at: [640, 176], side: 'left', tab: 'labels', tabs: {
           labels: ['kubectl get pods --show-labels', `NAME    READY   STATUS    LABELS\nweb-1   1/1     Running   app=web\nweb-2   1/1     Running   app=web\nweb-3   1/1     Running   app=web\nweb-4   1/1     Running   ${bad('app=api')}`],
           match: ['kubectl get pods -l app=web', `NAME    READY   STATUS\nweb-1   1/1     Running\nweb-2   1/1     Running\nweb-3   1/1     Running`],
         },
       },
       tips: [{ kind: 'simple', text: 'The selector is a sticker colour. The Service collects every Pod wearing a blue sticker.' }],
       scene: {
-        svc: base({ pods: [...pods(3, () => 'app=web'), pod(3, 'running', 'app=api', false)], hit: 0, calls: undefined }),
+        svc: base({ pods: [...pods(3, () => 'app=web'), pod(3, 'running', 'app=api', false)], calls: undefined }),
         frames: [
-          frame('web-4 has the label app=api, so the Service ignores it.', base({ pods: [...pods(3, () => 'app=web'), pod(3, 'running', 'app=api', false)], hit: 0, calls: undefined })),
-          frame('Requests reach only the Pods labelled app=web.', base({ pods: [...pods(3, () => 'app=web'), pod(3, 'running', 'app=api', false)], hit: 1, calls: undefined })),
-          frame('Someone changes the label of web-4 to app=web…', base({ pods: [...pods(3, () => 'app=web'), pod(3, 'running', 'app=web')], hit: 2, calls: undefined })),
-          frame('…and it receives traffic right away.', base({ pods: pods(4, () => 'app=web'), hit: 3, calls: undefined })),
+          frame('A request arrives at the Service.', base({ pods: [...pods(3, () => 'app=web'), pod(3, 'running', 'app=api', false)], calls: 'GET http://web' })),
+          frame('The Service compares each Pod label with its selector, app=web.', base({
+            pods: [...pods(3, () => 'app=web').map(p => chk(p, true, 'matches')), chk(pod(3, 'running', 'app=api', false), false, 'no match')], calls: 'GET http://web',
+          })),
+          frame('The request goes to a matching Pod: web-2.', base({
+            pods: [...pods(3, () => 'app=web').map(p => chk(p, true, 'matches')), chk(pod(3, 'running', 'app=api', false), false, 'no match')], hit: 1, calls: 'GET http://web',
+          })),
+          frame('The next request also skips web-4, because its label is app=api.', base({
+            pods: [...pods(3, () => 'app=web').map(p => chk(p, true, 'matches')), chk(pod(3, 'running', 'app=api', false), false, 'no match')], hit: 0, calls: 'GET http://web',
+          })),
+          frame('Now someone changes the label of web-4 to app=web.', base({ pods: pods(4, () => 'app=web'), calls: undefined })),
+          frame('The Service checks again: web-4 matches now.', base({ pods: pods(4, () => 'app=web').map(p => chk(p, true, 'matches')), calls: undefined })),
+          frame('The next request can reach web-4. No restart was needed.', base({ pods: pods(4, () => 'app=web').map(p => chk(p, true, 'matches')), hit: 3, calls: 'GET http://web' })),
         ],
-        frameMs: 1900,
+        frameMs: 3600,
       },
     },
     {
@@ -136,13 +155,17 @@ export const services: StepsLesson = {
       scene: {
         svc: base({ hit: 0 }),
         frames: [
-          frame('All three Pods are ready.', base({ hit: 0 })),
-          frame('web-3 fails its readiness check.', base({ pods: [pod(0), pod(1), pod(2, 'notready')], hit: 1 })),
-          frame('Traffic skips web-3 and uses the others.', base({ pods: [pod(0), pod(1), pod(2, 'notready')], hit: 0 })),
-          frame('Traffic still skips web-3.', base({ pods: [pod(0), pod(1), pod(2, 'notready')], hit: 1 })),
-          frame('web-3 passes its check again and is added back.', base({ hit: 2 })),
+          frame('All three Pods are ready. Request 1 goes to web-1.', base({ hit: 0 })),
+          frame('Request 2 goes to web-2.', base({ hit: 1 })),
+          frame('Request 3 goes to web-3.', base({ hit: 2 })),
+          frame('Now web-3 starts failing its readiness check.', base({ pods: [pod(0), pod(1), pod(2, 'notready')] })),
+          frame('The Service takes web-3 out of its list of Pods.', base({ pods: [chk(pod(0), true, 'ready'), chk(pod(1), true, 'ready'), chk(pod(2, 'notready'), false, 'not ready')] })),
+          frame('Request 4 goes to web-1. web-3 is skipped.', base({ pods: [chk(pod(0), true, 'ready'), chk(pod(1), true, 'ready'), chk(pod(2, 'notready'), false, 'not ready')], hit: 0 })),
+          frame('Request 5 goes to web-2. web-3 is still skipped.', base({ pods: [chk(pod(0), true, 'ready'), chk(pod(1), true, 'ready'), chk(pod(2, 'notready'), false, 'not ready')], hit: 1 })),
+          frame('web-3 passes its readiness check again.', base({ pods: [chk(pod(0), true, 'ready'), chk(pod(1), true, 'ready'), chk(pod(2), true, 'ready')] })),
+          frame('The Service adds it back. Request 6 can reach web-3.', base({ pods: [chk(pod(0), true, 'ready'), chk(pod(1), true, 'ready'), chk(pod(2), true, 'ready')], hit: 2 })),
         ],
-        frameMs: 1700,
+        frameMs: 3400,
       },
     },
     {
@@ -164,7 +187,7 @@ export const services: StepsLesson = {
           frame('Clients call the Service on port 80.', base({ pods: pods(3, () => 'listens on :8080'), hit: 0, portNote: 'port 80 → targetPort 8080' })),
           frame('The Service forwards to port 8080 inside the Pod.', base({ pods: pods(3, () => 'listens on :8080'), hit: 2, portNote: 'port 80 → targetPort 8080' })),
         ],
-        frameMs: 1900,
+        frameMs: 3400,
       },
     },
     {
@@ -190,7 +213,7 @@ export const services: StepsLesson = {
           frame('LoadBalancer: the cloud creates a public load balancer.', base({ client: { label: 'browser', outside: true }, entry: 'loadbalancer', svc: { ...SVC, type: 'LoadBalancer', addr: '203.0.113.10:80' }, calls: '203.0.113.10', hit: 2 })),
           frame('LoadBalancer: one public address for everyone.', base({ client: { label: 'browser', outside: true }, entry: 'loadbalancer', svc: { ...SVC, type: 'LoadBalancer', addr: '203.0.113.10:80' }, calls: '203.0.113.10', hit: 0 })),
         ],
-        frameMs: 1900,
+        frameMs: 3400,
       },
     },
     {
@@ -216,7 +239,7 @@ export const services: StepsLesson = {
           frame('The label is fixed to app=web…', base({ pods: pods(2, () => 'app=web'), hit: 0 })),
           frame('…and the Service finds its Pods again.', base({ pods: pods(2, () => 'app=web'), hit: 1 })),
         ],
-        frameMs: 1900,
+        frameMs: 3400,
       },
     },
     {

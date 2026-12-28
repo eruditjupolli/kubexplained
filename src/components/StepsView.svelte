@@ -35,7 +35,7 @@
   $effect(() => { void frames; void replay; fi = 0; });
   $effect(() => {
     if (!frames || frames.length < 2 || ui.paused || ui.reduced) return;
-    const id = setInterval(() => { fi = (fi + 1) % frames.length; }, baseScene.frameMs ?? 1500);
+    const id = setInterval(() => { fi = (fi + 1) % frames.length; }, baseScene.frameMs ?? 2800);
     return () => clearInterval(id);
   });
   const frame = $derived(frames ? frames[ui.reduced ? frames.length - 1 : Math.min(fi, frames.length - 1)] : undefined);

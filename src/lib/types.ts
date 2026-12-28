@@ -53,6 +53,8 @@ export interface SvcPod {
   state: 'running' | 'notready' | 'pending' | 'terminating';
   /** False when its labels do not match the Service selector (default true). */
   match?: boolean;
+  /** A small verdict shown next to the Pod, such as a label check: ✓ matches / ✕ no match. */
+  check?: { ok: boolean; text: string };
 }
 
 /** One picture of the service stage. */

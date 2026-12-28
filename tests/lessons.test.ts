@@ -127,8 +127,8 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
       pictures.forEach((v, n) => {
         const at = `${where}, picture ${n}`;
         expect(v, `${at}: service scenes need svc`).toBeDefined();
-        expect(v!.pods.length, `${at}: 1-6 Pods`).toBeGreaterThanOrEqual(1);
-        expect(v!.pods.length).toBeLessThanOrEqual(6);
+        expect(v!.pods.length, `${at}: 1-4 Pods`).toBeGreaterThanOrEqual(1);
+        expect(v!.pods.length).toBeLessThanOrEqual(4);
         if (v!.hit !== undefined && !v!.fail) {
           const p = v!.pods[v!.hit];
           expect(p, `${at}: hit points at a missing Pod`).toBeDefined();

@@ -209,6 +209,7 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 /* inspect chip, open-terminal buttons, close button */
 .hotspot,.openterm{display:inline-flex;align-items:center;gap:.5em;border:1px solid color-mix(in srgb,var(--docker) 60%,transparent);background:#0b111ce6;color:#fff;border-radius:999px;font:700 11.5px/1 var(--mono);padding:7px 12px 7px 10px;cursor:pointer;box-shadow:0 6px 20px #0008}
 .hotspot{position:absolute;z-index:7}
+.hotspot.fixed{left:50%;top:2.5%;transform:translateX(-50%)}
 .hotspot:hover,.openterm:hover{border-color:var(--docker);background:#142238}
 .hotspot:focus-visible,.openterm:focus-visible{outline:2px solid var(--docker);outline-offset:2px}
 .hs-dot{width:8px;height:8px;border-radius:50%;background:var(--docker);flex:none;animation:hs-pulse 1.8s ease-out infinite}

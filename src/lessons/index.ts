@@ -5,9 +5,10 @@ import { manifestAnatomy } from './03-manifest-anatomy';
 import { pods } from './04-pods';
 import { deployments } from './05-deployments';
 import { services } from './06-services';
+import { config } from './07-config';
 
 /** Lessons that are written. Add new lesson files here. */
-export const lessons: Lesson[] = [clusterAnatomy, controllers, manifestAnatomy, pods, deployments, services];
+export const lessons: Lesson[] = [clusterAnatomy, controllers, manifestAnatomy, pods, deployments, services, config];
 
 /** The planned course outline. A lesson without an `id` shows as "soon". */
 export const course: { title: string; id?: string }[] = [
@@ -17,7 +18,7 @@ export const course: { title: string; id?: string }[] = [
   { title: 'Pods', id: pods.id },
   { title: 'ReplicaSets & Deployments', id: deployments.id },
   { title: 'Services', id: services.id },
-  { title: 'ConfigMaps & Secrets' },
+  { title: 'ConfigMaps & Secrets', id: config.id },
   { title: 'Ingress' },
   { title: 'Scheduling & resources' },
   { title: 'Troubleshooting capstone' },

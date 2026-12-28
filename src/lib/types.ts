@@ -75,11 +75,33 @@ export interface SvcView {
   dim?: ('client' | 'svc' | 'pods')[];
 }
 
+export interface CfgEntry { k: string; v: string; masked?: boolean; changed?: boolean; bad?: boolean }
+export interface CfgSource { id: 'cm' | 'secret'; name: string; kind: 'ConfigMap' | 'Secret'; entries: CfgEntry[] }
+/** A line inside the Pod: an environment variable or a file. */
+export interface CfgRow { k: string; v: string; from?: 'cm' | 'secret'; stale?: boolean; missing?: boolean; masked?: boolean }
+
+/** One picture of the config stage: ConfigMap/Secret cards on the left, a Pod on the right. */
+export interface CfgView {
+  sources: CfgSource[];
+  pod: {
+    name: string;
+    image: string;
+    state: 'running' | 'creating' | 'error' | 'restarting';
+    env: CfgRow[];
+    files: CfgRow[];
+    mountDir?: string;
+  };
+  /** Which part of the Pod receives a moving value from its source. */
+  flow?: 'env' | 'files';
+  dim?: ('cm' | 'secret' | 'env' | 'files')[];
+}
+
 /** One picture of a stage. A scene can play a list of them in a loop. */
 export interface Frame {
   deploy?: DeployInfo;
   rows?: RsRow[];
   svc?: SvcView;
+  cfg?: CfgView;
   hl?: ('deploy' | 'old' | 'new')[];
   /** Short line shown under the diagram while this frame is on screen. */
   caption?: string;
@@ -92,6 +114,7 @@ export interface Scene {
   hl?: ('deploy' | 'old' | 'new')[];
   caption?: string;
   svc?: SvcView;
+  cfg?: CfgView;
   /** Looping animation: each frame replaces deploy/rows/hl/caption in turn. */
   frames?: Frame[];
   /** Milliseconds per frame (default 1500). */
@@ -155,8 +178,8 @@ interface LessonBase {
 /** Guided walkthrough on the cluster stage, with an optional Practice quiz. */
 export interface StepsLesson extends LessonBase {
   format: 'steps';
-  /** `cluster` (default) draws the whole cluster. `workload` draws a Deployment, its ReplicaSets and their Pods. `service` draws a client, a Service and the Pods behind it. */
-  stage?: 'cluster' | 'workload' | 'service';
+  /** `cluster` (default) draws the whole cluster. `workload` draws a Deployment, its ReplicaSets and their Pods. `service` draws a client, a Service and the Pods behind it. `config` draws ConfigMap and Secret cards feeding a Pod. */
+  stage?: 'cluster' | 'workload' | 'service' | 'config';
   steps: Step[];
   practice: Question[];
 }

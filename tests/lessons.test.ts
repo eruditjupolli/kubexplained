@@ -140,6 +140,25 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
     }
   });
 
+  it('config lessons: every picture fits the stage and references real sources', () => {
+    if (lesson.stage !== 'config') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.cfg, ...(s.frames ?? []).map(f => f.cfg)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: config scenes need cfg`).toBeDefined();
+        expect(v!.sources.length, `${at}: 1-2 sources`).toBeGreaterThanOrEqual(1);
+        expect(v!.sources.length).toBeLessThanOrEqual(2);
+        for (const src of v!.sources) expect(src.entries.length, `${at}: "${src.name}" has more than 4 entries`).toBeLessThanOrEqual(4);
+        expect(v!.pod.env.length, `${at}: at most 4 env rows`).toBeLessThanOrEqual(4);
+        expect(v!.pod.files.length, `${at}: at most 4 file rows`).toBeLessThanOrEqual(4);
+        for (const r of [...v!.pod.env, ...v!.pod.files]) if (r.from) expect(v!.sources.some(x => x.id === r.from), `${at}: row "${r.k}" comes from a missing source`).toBe(true);
+        if (v!.flow) expect((v!.flow === 'env' ? v!.pod.env : v!.pod.files).length, `${at}: flow "${v!.flow}" has no rows to land on`).toBeGreaterThan(0);
+        if (v!.pod.files.length) expect(v!.pod.mountDir, `${at}: files need a mountDir`).toBeDefined();
+      });
+    }
+  });
+
   it('keeps terminal bubbles for Practice only (Learn scenes stay clean)', () => {
     for (const s of lesson.steps) expect(s.scene.bubbles, `step "${s.title}" has stage bubbles`).toBeUndefined();
   });

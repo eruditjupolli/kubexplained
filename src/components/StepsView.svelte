@@ -2,6 +2,7 @@
   import Cluster from './Cluster.svelte';
   import WorkloadStage from './WorkloadStage.svelte';
   import ServiceStage from './ServiceStage.svelte';
+  import ConfigStage from './ConfigStage.svelte';
   import Playground from './Playground.svelte';
   import { simulate, type RolloutParams } from '../lib/rollout';
   import Bubble from './Bubble.svelte';
@@ -46,8 +47,8 @@
   $effect(() => { void key; open = false; });
   const count = (s: string[]) => (scene.rows ?? []).reduce((n, r) => n + r.pods.filter(p => s.includes(p)).length, 0);
   const svcCount = (s: string[]) => (scene.svc?.pods ?? []).filter(p => s.includes(p.state)).length;
-  const running = $derived(scene.svc ? svcCount(['running']) : scene.rows ? count(['running']) : (scene.pods?.[0] ?? 3));
-  const pending = $derived(scene.svc ? svcCount(['pending', 'notready']) : scene.rows ? count(['pending', 'crashing']) : (scene.pods?.[1] ?? 0));
+  const running = $derived(scene.cfg ? (scene.cfg.pod.state === 'running' ? 1 : 0) : scene.svc ? svcCount(['running']) : scene.rows ? count(['running']) : (scene.pods?.[0] ?? 3));
+  const pending = $derived(scene.cfg ? (scene.cfg.pod.state === 'running' ? 0 : 1) : scene.svc ? svcCount(['pending', 'notready']) : scene.rows ? count(['pending', 'crashing']) : (scene.pods?.[1] ?? 0));
 
   // Record progress as steps are seen.
   $effect(() => {
@@ -85,10 +86,10 @@
     </div>
     {#key key}
       <div class="stage">
-        {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else if lesson.stage === 'service'}<ServiceStage {scene} />{:else}<Cluster {scene} />{/if}
+        {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else if lesson.stage === 'service'}<ServiceStage {scene} />{:else if lesson.stage === 'config'}<ConfigStage {scene} />{:else}<Cluster {scene} />{/if}
         {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
         {#if ex && ex.at}
-          {#if !open}<Hotspot at={ex.at} {open} label="inspect" onclick={() => (open = true)} />{/if}
+          {#if !open}<Hotspot at={ex.at} fixed={lesson.stage !== undefined && lesson.stage !== 'cluster' && lesson.stage !== 'config'} {open} label="inspect" onclick={() => (open = true)} />{/if}
           {#if open}<Bubble bubble={{ at: ex.at, who: ex.who, tab: ex.tab, tabs: ex.tabs, side: ex.side ?? 'right', dy: 4 }} onclose={() => (open = false)} />{/if}
         {/if}
       </div>

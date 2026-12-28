@@ -43,7 +43,14 @@ export interface Example {
   who: string;
   tab?: string;
   tabs: Record<string, TermTab>;
+  /** Steps lessons: the stage element the "inspect" chip sits on. */
+  at?: Waypoint;
+  /** Which side of that element the terminal opens on (default right). */
+  side?: Side;
 }
+
+/** A short aside shown under the text: a tip, a fun fact, or a plain-words version. */
+export interface Tip { kind: 'tip' | 'fun' | 'simple'; text: string }
 
 export interface Step {
   label: string;
@@ -52,6 +59,7 @@ export interface Step {
   /** Paragraphs of the explanation (inline markup). Explain, don't list. */
   body: string[];
   example?: Example;
+  tips?: Tip[];
   /** Learn mode shows only the highlights and flows. Terminal bubbles appear in Practice. */
   scene: Scene;
 }
@@ -98,6 +106,7 @@ export interface ExplorerItem {
   acts: string;
   body: string[];
   example: Example;
+  tips?: Tip[];
 }
 
 /** Free exploration: click any item on the stage and the side panel switches to it. */
@@ -118,10 +127,10 @@ export interface Detail {
   kicker: string;
   pair: [label: string, value: string][];
   body: string[];
-  example?: Example;
+  tips?: Tip[];
 }
 
-export interface Intro { title: string; body: string[] }
+export interface Intro { title: string; body: string[]; tips?: Tip[] }
 
 export interface DocField {
   id: string;
@@ -130,6 +139,7 @@ export interface DocField {
   writer: string;
   needed: string;
   body: string[];
+  tips?: Tip[];
   /** 1-based inclusive line ranges this field covers (may be several). */
   lines: [from: number, to: number][];
   example: Example;

@@ -33,6 +33,10 @@ export const clusterAnatomy: StepsLesson = {
         'Nodes come in two roles. The **control plane** is the part that makes decisions: what should be running, and where. The **worker nodes** are the part that does the actual work, which means running your containers. On the diagram, the top group is the control plane and the three machines below it are workers.',
         'Real production clusters usually run several control plane nodes, so the cluster survives if one fails. On a learning setup such as kind or minikube, the control plane and the workers often share a single machine. The roles are the same either way.',
       ],
+      tips: [
+        { kind: 'fun', text: 'The name Kubernetes comes from the Greek word for *helmsman*, the person who steers a ship. That is why the logo is a ship\'s wheel, and why you will see it shortened to **K8s**: K, then 8 letters, then s.' },
+        { kind: 'simple', text: 'A node is just a computer. A cluster is a team of computers that Kubernetes treats as one big computer.' },
+      ],
       scene: { pods: [3, 0] },
     },
     {
@@ -41,6 +45,9 @@ export const clusterAnatomy: StepsLesson = {
         'The control plane is made of a few small programs, each with one job: the **API server**, **etcd**, the **scheduler** and the **controller manager**. They are highlighted on the diagram. Together they decide what the cluster should look like and push it in that direction. Your own containers do not run here.',
         'You will meet each of them in the next steps, so here is only the short version. The API server is the front door that everything goes through. etcd is the database where the cluster remembers things. The scheduler chooses which node a new Pod goes to. The controller manager runs the loops that notice when something is missing.',
         'On clusters that run in a cloud provider there is one more, the cloud controller manager. It lets Kubernetes ask the cloud for things like load balancers and disks. A cluster on your own laptop does not have it.',
+      ],
+      tips: [
+        { kind: 'tip', text: 'Click the highlighted boxes on the diagram in your head as you read: API server, etcd, scheduler, controller manager. You will meet each one on its own in the next steps.' },
       ],
       scene: { focus: ['api', 'etcd', 'sched', 'ctrl'], pods: [3, 0] },
     },
@@ -52,11 +59,15 @@ export const clusterAnatomy: StepsLesson = {
         'The API server does not keep anything for itself. It stores nothing between requests, which means you can run several of them behind a load balancer and lose one without losing data. The data lives in etcd, which is the next step.',
       ],
       example: {
-        who: 'kube-apiserver', tab: 'logs', tabs: {
+        who: 'kube-apiserver', at: 'api', side: 'bottom', tab: 'logs', tabs: {
           logs: ['kubectl logs -n kube-system kube-apiserver', `POST /apis/apps/v1/deployments\n${good('201 Created')}  user=you`],
           status: ['kubectl get --raw=/readyz', good('ok')],
         },
       },
+      tips: [
+        { kind: 'simple', text: 'The API server is the receptionist. You never walk into the back office. You hand every request to the receptionist, who checks your badge and files it.' },
+        { kind: 'tip', text: 'Press the **inspect** chip on the diagram to see what the API server logs when it accepts a request. Try the keyboard shortcut **T** as well.' },
+      ],
       scene: { focus: ['user', 'api'], flows: [['user', 'api']], pods: [3, 0] },
     },
     {
@@ -67,11 +78,15 @@ export const clusterAnatomy: StepsLesson = {
         'Only the API server should be able to reach etcd. It contains everything, Secrets included, so access to etcd is effectively access to the whole cluster.',
       ],
       example: {
-        who: 'Deployment web, as stored', tab: 'manifest', tabs: {
+        who: 'Deployment web, as stored', at: 'etcd', side: 'bottom', tab: 'manifest', tabs: {
           manifest: ['kubectl get deployment web -o yaml', `spec:\n  ${mark('replicas: 4')}\n  image: web:1.0`],
           status: ['etcdctl endpoint health', `127.0.0.1:2379 is ${good('healthy')}`],
         },
       },
+      tips: [
+        { kind: 'fun', text: 'The name comes from the Unix folder `/etc`, where config files live, plus the letter *d* for *distributed*. It is a database for configuration that many machines agree on.' },
+        { kind: 'tip', text: 'Back up etcd. It is the one thing in the cluster you cannot recreate from the other components.' },
+      ],
       scene: { focus: ['user', 'api', 'etcd'], flows: [['user', 'api', 'etcd']], pods: [3, 0] },
     },
     {
@@ -82,11 +97,14 @@ export const clusterAnatomy: StepsLesson = {
         'The controller manager bundles many such loops in one process. Some you will see later in the course: the Deployment, ReplicaSet, Job and Node controllers. Each one watches one kind of object and keeps it in the shape you asked for.',
       ],
       example: {
-        who: 'Pod web-3', tab: 'status', tabs: {
+        who: 'Pod web-3', at: 'np-pending', side: 'right', tab: 'status', tabs: {
           status: ['kubectl describe pod web-3', `Status:  ${bad('Pending')}\nNode:    ${bad('<none>')}`],
           manifest: ['kubectl get pod web-3 -o yaml', `spec:\n  containers:\n  - name: web\n  ${mark('nodeName: ""')}`],
         },
       },
+      tips: [
+        { kind: 'simple', text: 'A controller is a thermostat for your cluster. You set the temperature once, and it keeps checking and correcting, forever.' },
+      ],
       scene: { focus: ['ctrl', 'np'], flows: [['ctrl', 'np-pending']], newpod: 'pending', pods: [3, 1] },
     },
     {
@@ -97,11 +115,14 @@ export const clusterAnatomy: StepsLesson = {
         'If no node passes the filter, the Pod stays **Pending** and an event called `FailedScheduling` explains why. Reading that event is the first thing to do when a Pod never starts.',
       ],
       example: {
-        who: 'kube-scheduler', tab: 'logs', tabs: {
+        who: 'kube-scheduler', at: 'np-placed', side: 'right', tab: 'logs', tabs: {
           logs: ['kubectl logs -n kube-system kube-scheduler', `Attempting to bind pod\n  pod="default/web-3"\n  node=${good('"worker-2"')}`],
           pod: ['kubectl get pod web-3 -o yaml', `spec:\n  ${mark('nodeName: worker-2')}\n  containers:\n  - name: web`],
         },
       },
+      tips: [
+        { kind: 'tip', text: 'A Pod that stays **Pending** with no node usually means the scheduler found no node that fits. Check the `FailedScheduling` event first.' },
+      ],
       scene: { focus: ['sched', 'np'], flows: [['sched', 'np-placed']], newpod: 'placed', pods: [3, 1] },
     },
     {
@@ -112,10 +133,13 @@ export const clusterAnatomy: StepsLesson = {
         'Notice what each component did to get here: one wrote the wish, one noticed the gap, one chose a node, and one started the container. None of them needed to know how the others work. They only read and write objects through the API server.',
       ],
       example: {
-        who: 'worker-2 events', tab: 'events', tabs: {
+        who: 'worker-2 events', at: 'k2', side: 'left', tab: 'events', tabs: {
           events: ['kubectl describe pod web-3', `Scheduled  assigned to worker-2\nPulling    image "web:1.0"\nCreated    container web\n${good('Started')}    container web`],
         },
       },
+      tips: [
+        { kind: 'fun', text: 'The kubelet does not need Docker. It talks to any runtime that speaks the Container Runtime Interface, such as containerd or CRI-O. Kubernetes dropped its built-in Docker support in version 1.24.' },
+      ],
       scene: { focus: ['api', 'k2', 'np'], flows: [['api', 'k2', 'np-placed']], newpod: 'running', pods: [4, 0] },
     },
     {
@@ -123,6 +147,9 @@ export const clusterAnatomy: StepsLesson = {
       body: [
         'You declared what you wanted. The API server accepted it and etcd stored it. A controller found the gap between wanted and actual, the scheduler assigned a node, and the kubelet started the container. Each component did one small job.',
         'The loop does not stop when the Pod starts. Controllers keep comparing the desired state with reality, and that is why a deleted Pod comes back when a Deployment still wants it. Remember the chain when something is wrong: no Pod object, no node, or no running container each point to a different component.',
+      ],
+      tips: [
+        { kind: 'tip', text: 'When something is wrong, ask *which of the five jobs did not happen?* No Pod object points to the controllers. A Pod with no node points to the scheduler. A Pod with a node that is not running points to the kubelet.' },
       ],
       scene: { newpod: 'running', pods: [4, 0] },
     },

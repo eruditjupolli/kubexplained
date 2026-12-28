@@ -39,6 +39,10 @@ export const controllers: ExplorerLesson = {
         'This design is what makes updates safe. When you change the image, the controller creates a **new ReplicaSet** for the new version and slowly scales it up while it scales the old one down. That is a rolling update, and users keep getting answers while it happens.',
         'The old ReplicaSets are kept around, 10 by default, which is controlled by `revisionHistoryLimit`. If the new version is broken, a rollback only needs to scale an old ReplicaSet back up, which is quick.',
       ],
+      tips: [
+        { kind: 'tip', text: 'To roll back a bad release, run `kubectl rollout undo deployment/web`. It simply scales an old ReplicaSet back up.' },
+        { kind: 'simple', text: 'The Deployment controller is the project manager. It does not do the work, it hires ReplicaSets to do it.' },
+      ],
       example: {
         who: 'Deployment controller', tab: 'replicasets', tabs: {
           replicasets: ['kubectl get rs', `NAME            DESIRED   CURRENT   READY   AGE\nweb-6f9c7d8b5   4         4         4       3m`],
@@ -55,6 +59,10 @@ export const controllers: ExplorerLesson = {
         'A **ReplicaSet** says: there must always be this many Pods that match this label. The ReplicaSet controller counts the matching Pods and compares the count to the number in the ReplicaSet. If there are too few, it creates a Pod. If there are too many, it deletes one. That is all it does, and it does it all day.',
         'This is the reason a deleted Pod comes back. When a Pod is removed, the count drops below the wanted number, and the controller creates a replacement. The replacement is a **new** Pod with a new name, not the old one revived.',
         'Pods are matched by **label**, not by name, so the controller manages any Pod that carries the right labels. You will rarely write a ReplicaSet by hand. The Deployment controller creates and updates them for you.',
+      ],
+      tips: [
+        { kind: 'fun', text: 'Try it on a real cluster: delete a Pod that belongs to a Deployment and watch a replacement appear within seconds. That is this controller working.' },
+        { kind: 'simple', text: 'It counts heads. Too few Pods, make one. Too many, remove one.' },
       ],
       example: {
         who: 'ReplicaSet controller', tab: 'pods', tabs: {
@@ -73,6 +81,9 @@ export const controllers: ExplorerLesson = {
         'The Job is done when enough Pods have succeeded, not when they have started. If a Pod fails, the controller starts another one, until a limit called `backoffLimit` is reached (6 by default). After that, the Job is marked as failed.',
         'This is the main difference from a Deployment. A Deployment expects its Pods to keep running and replaces any that exit. A Job expects its Pods to exit, and exiting with success is the goal.',
       ],
+      tips: [
+        { kind: 'tip', text: 'Need a Job to run on a schedule? That is a **CronJob**, which creates a Job at each tick.' },
+      ],
       example: {
         who: 'Job controller', tab: 'status', tabs: {
           status: ['kubectl get job report', `NAME     STATUS     COMPLETIONS   DURATION   AGE\nreport   ${good('Complete')}   1/1           8s         20s`],
@@ -88,6 +99,9 @@ export const controllers: ExplorerLesson = {
         'Machines fail, and Kubernetes has to notice. Each kubelet sends a regular heartbeat to say its node is alive. The **Node controller** watches for those heartbeats. If a node goes silent, the controller changes its Ready condition to `Unknown` and adds a taint that marks the node as unreachable.',
         'It does not panic on the first missed beat. Pods tolerate an unreachable node for 300 seconds by default, so a short network problem does not move your workload around. Only when the node stays silent are its Pods evicted.',
         'That is where the earlier controllers take over. The Pods on the lost node are gone, so their ReplicaSet sees a gap and creates new ones, and the scheduler places them on healthy nodes. This chain is what people mean by self-healing.',
+      ],
+      tips: [
+        { kind: 'fun', text: 'The 300-second wait is deliberate. Most node problems are short network blips, and moving every Pod each time would cause more harm than the blip.' },
       ],
       example: {
         who: 'Node controller', tab: 'nodes', tabs: {
@@ -105,6 +119,9 @@ export const controllers: ExplorerLesson = {
         'It rebuilds the list as Pods come and go. A new Pod is added once it exists, and a Pod that fails its readiness check is marked **not ready**, so traffic stops going to it. A big Service is split into several slices of up to 100 endpoints each, which keeps updates small.',
         'The component that actually routes the traffic, `kube-proxy`, reads these slices on every node. So the chain is: Pods change, the EndpointSlice controller updates the slice, and kube-proxy changes where traffic goes.',
       ],
+      tips: [
+        { kind: 'simple', text: 'A Service is a phone number. The EndpointSlice is the list of people currently picking up that phone.' },
+      ],
       example: {
         who: 'EndpointSlice controller', tab: 'slices', tabs: {
           slices: ['kubectl get endpointslices -l kubernetes.io/service-name=web', `NAME        ADDRESSTYPE   PORTS   ENDPOINTS                       AGE\nweb-x7k2p   IPv4          8080    10.1.0.4,10.1.1.7 + 2 more...   5m`],
@@ -120,6 +137,9 @@ export const controllers: ExplorerLesson = {
         'A program running in a Pod sometimes needs to talk to the Kubernetes API, for example to list other Pods. To do that it needs an identity, and in Kubernetes that identity is a **ServiceAccount**. It identifies Pods, not people.',
         'The ServiceAccount controller makes sure every namespace has a ServiceAccount called `default`. Create a new namespace, and a moment later the account is there. Pods use it automatically unless you name a different one.',
         'Having an identity does not mean having permissions. What an account is allowed to do is decided separately, with RBAC rules. Give each workload only what it needs, since anything running inside the Pod can use the account.',
+      ],
+      tips: [
+        { kind: 'tip', text: 'Most apps never call the Kubernetes API. If yours does not, you can turn off the automatic token with `automountServiceAccountToken: false`.' },
       ],
       example: {
         who: 'ServiceAccount controller', tab: 'namespace', tabs: {

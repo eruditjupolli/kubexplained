@@ -29,7 +29,28 @@ export interface Bubble {
   tabs: Record<string, TermTab>;
 }
 
+export type PodState = 'running' | 'pending' | 'terminating' | 'crashing';
+
+/** One ReplicaSet panel on the workload stage. */
+export interface RsRow {
+  /** Which panel this is, for highlighting. */
+  id: 'old' | 'new';
+  /** `bare` draws Pods with no owner. */
+  kind?: 'rs' | 'bare';
+  name: string;
+  image: string;
+  /** How many Pods this ReplicaSet wants (empty slots are drawn dashed). */
+  want: number;
+  pods: PodState[];
+}
+
+export interface DeployInfo { name: string; image: string; replicas: number }
+
 export interface Scene {
+  /** Workload stage only. */
+  deploy?: DeployInfo;
+  rows?: RsRow[];
+  hl?: ('deploy' | 'old' | 'new')[];
   focus?: ElId[];
   newpod?: 'pending' | 'placed' | 'running';
   flows?: Waypoint[][];
@@ -87,6 +108,8 @@ interface LessonBase {
 /** Guided walkthrough on the cluster stage, with an optional Practice quiz. */
 export interface StepsLesson extends LessonBase {
   format: 'steps';
+  /** `cluster` (default) draws the whole cluster. `workload` draws a Deployment, its ReplicaSets and their Pods. */
+  stage?: 'cluster' | 'workload';
   steps: Step[];
   practice: Question[];
 }

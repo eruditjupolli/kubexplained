@@ -291,3 +291,14 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .cfg-state text{font:700 12px var(--sans);fill:var(--ink);text-anchor:middle}
 .cfg-state.creating rect,.cfg-state.restarting rect{fill:color-mix(in srgb,var(--warn) 20%,transparent);stroke:var(--warn)}
 .cfg-state.error rect{fill:#ff5f5722;stroke:#ff5f57}
+
+/* ingress stage */
+.ing-rule{font:600 12.5px var(--mono);fill:var(--ink2);text-anchor:middle}
+.ing-rule.hit{fill:var(--ok)}
+.ing-rule.bad{fill:#ff7b72}
+.ing-note{font:600 12px var(--mono);fill:var(--muted);text-anchor:middle}
+.ing-note.bad{fill:#ff7b72}
+.ing-tls rect{fill:color-mix(in srgb,var(--docker) 22%,transparent);stroke:var(--docker);stroke-width:1.2}
+.ing-tls text{font:700 12px var(--sans);fill:var(--ink);text-anchor:middle}
+.ing-fail{font:700 13px var(--mono);fill:#ff7b72}
+.ing-calls{paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}

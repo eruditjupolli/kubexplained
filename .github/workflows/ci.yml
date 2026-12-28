@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only token: this workflow only checks the code, it never publishes anything.
+permissions:
+  contents: read
+
+# A newer push to the same branch or PR replaces the run that is still going.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify (check, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to a full commit SHA. Dependabot keeps them current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # .npmrc pins the public registry and turns off install scripts.
+      - run: npm ci
+
+      - name: Type check (svelte-check)
+        run: npm run check
+
+      - name: Tests (vitest)
+        run: npm test
+
+      - name: Build
+        run: npm run build

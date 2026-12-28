@@ -75,6 +75,30 @@ export interface SvcView {
   dim?: ('client' | 'svc' | 'pods')[];
 }
 
+/** A Pod sitting on a node, with what it reserved (requests). */
+export interface SchedPod { name: string; cpu: number; mem: number; state?: 'running' | 'oom'; new?: boolean }
+export interface SchedNode {
+  name: string;
+  labels?: string;
+  taint?: string;
+  /** Capacity in millicores and MiB. */
+  cpu: number;
+  mem: number;
+  pods: SchedPod[];
+  /** The scheduler's verdict on this node for the Pod being placed. */
+  verdict?: { ok: boolean; text: string };
+}
+/** A usage-versus-limit meter shown for the Pod being studied. */
+export interface SchedMeter { label: string; use: number; limit: number; unit: string; over?: boolean }
+/** One picture of the scheduling stage: the Pod being placed above, nodes with capacity bars below. */
+export interface SchedView {
+  nodes: SchedNode[];
+  pod?: { name: string; req?: string; extra?: string; state: 'pending' | 'placed' | 'oom' | 'throttled' | 'running'; meters?: SchedMeter[] };
+  /** Index of the node the Pod is sent to. */
+  to?: number;
+  fail?: boolean;
+}
+
 /** One routing rule of an Ingress. */
 export interface IngRule { host?: string; path?: string; to: string; hit?: boolean; bad?: boolean }
 /** A Service with the Pods behind it, on the ingress stage. */
@@ -124,6 +148,7 @@ export interface Frame {
   svc?: SvcView;
   cfg?: CfgView;
   ing?: IngView;
+  sched?: SchedView;
   hl?: ('deploy' | 'old' | 'new')[];
   /** Short line shown under the diagram while this frame is on screen. */
   caption?: string;
@@ -138,6 +163,7 @@ export interface Scene {
   svc?: SvcView;
   cfg?: CfgView;
   ing?: IngView;
+  sched?: SchedView;
   /** Looping animation: each frame replaces deploy/rows/hl/caption in turn. */
   frames?: Frame[];
   /** Milliseconds per frame (default 1500). */
@@ -202,7 +228,7 @@ interface LessonBase {
 export interface StepsLesson extends LessonBase {
   format: 'steps';
   /** `cluster` (default) draws the whole cluster. `workload` draws a Deployment, its ReplicaSets and their Pods. `service` draws a client, a Service and the Pods behind it. `config` draws ConfigMap and Secret cards feeding a Pod. */
-  stage?: 'cluster' | 'workload' | 'service' | 'config' | 'ingress';
+  stage?: 'cluster' | 'workload' | 'service' | 'config' | 'ingress' | 'sched';
   steps: Step[];
   practice: Question[];
 }

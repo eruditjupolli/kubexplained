@@ -7,9 +7,10 @@ import { deployments } from './05-deployments';
 import { services } from './06-services';
 import { config } from './07-config';
 import { ingress } from './08-ingress';
+import { scheduling } from './09-scheduling';
 
 /** Lessons that are written. Add new lesson files here. */
-export const lessons: Lesson[] = [clusterAnatomy, controllers, manifestAnatomy, pods, deployments, services, config, ingress];
+export const lessons: Lesson[] = [clusterAnatomy, controllers, manifestAnatomy, pods, deployments, services, config, ingress, scheduling];
 
 /** The planned course outline. A lesson without an `id` shows as "soon". */
 export const course: { title: string; id?: string }[] = [
@@ -21,7 +22,7 @@ export const course: { title: string; id?: string }[] = [
   { title: 'Services', id: services.id },
   { title: 'ConfigMaps & Secrets', id: config.id },
   { title: 'Ingress', id: ingress.id },
-  { title: 'Scheduling & resources' },
+  { title: 'Scheduling & resources', id: scheduling.id },
   { title: 'Troubleshooting capstone' },
 ];
 

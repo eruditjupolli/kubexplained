@@ -19,6 +19,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);
   background-image:radial-gradient(900px 400px at 15% -10%,#326CE526,transparent 70%)}
 button{font:inherit;color:inherit;cursor:pointer}
 code{font-family:var(--mono);font-size:.88em;background:var(--card2);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+p code,li code{overflow-wrap:anywhere}
 a{color:var(--docker)}
 
 /* header */
@@ -302,3 +303,24 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .ing-tls text{font:700 12px var(--sans);fill:var(--ink);text-anchor:middle}
 .ing-fail{font:700 13px var(--mono);fill:#ff7b72}
 .ing-calls{paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}
+
+/* scheduling stage */
+.sd-bar{fill:var(--panel-fill);stroke:var(--line);stroke-width:1.2}
+.sd-seg{fill:color-mix(in srgb,var(--docker) 38%,transparent);stroke:var(--docker);stroke-width:1.2}
+.sd-seg.new{fill:color-mix(in srgb,var(--ok) 30%,transparent);stroke:var(--ok)}
+.sd-seg.oom{fill:#ff5f5733;stroke:#ff5f57}
+.sd-seg-t{font:700 10.5px var(--sans);fill:var(--ink);text-anchor:middle}
+.sd-h{font:700 11px var(--sans);letter-spacing:.12em;fill:var(--muted)}
+.sd-num{font:600 12px var(--mono);fill:var(--ink2)}
+.sd-num.full{fill:var(--warn)}
+.sd-verdict rect{fill:color-mix(in srgb,var(--ok) 22%,transparent);stroke:var(--ok);stroke-width:1.2}
+.sd-verdict.no rect{fill:#ff5f5722;stroke:#ff5f57}
+.sd-verdict text{font:700 12px var(--sans);fill:var(--ink);text-anchor:middle}
+.sd-node.picked{stroke:var(--ok)}
+.sd-taint{font:600 12px var(--mono);fill:var(--warn)}
+.sd-meter-fill{fill:var(--docker)}
+.sd-meter-fill.over{fill:#ff5f57}
+.sd-state rect{fill:color-mix(in srgb,var(--warn) 20%,transparent);stroke:var(--warn);stroke-width:1.2}
+.sd-state.placed rect,.sd-state.running rect{fill:color-mix(in srgb,var(--ok) 20%,transparent);stroke:var(--ok)}
+.sd-state.oom rect{fill:#ff5f5722;stroke:#ff5f57}
+.sd-state text{font:700 12px var(--sans);fill:var(--ink);text-anchor:middle}

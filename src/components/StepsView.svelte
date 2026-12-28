@@ -5,6 +5,7 @@
   import ConfigStage from './ConfigStage.svelte';
   import Playground from './Playground.svelte';
   import { simulate, type RolloutParams } from '../lib/rollout';
+  import SchedStage from './SchedStage.svelte';
   import IngressStage from './IngressStage.svelte';
   import Bubble from './Bubble.svelte';
   import Hotspot from './Hotspot.svelte';
@@ -48,8 +49,9 @@
   $effect(() => { void key; open = false; });
   const count = (s: string[]) => (scene.rows ?? []).reduce((n, r) => n + r.pods.filter(p => s.includes(p)).length, 0);
   const svcCount = (s: string[]) => (scene.ing ? scene.ing.svcs.flatMap(x => x.pods) : scene.svc?.pods ?? []).filter(p => s.includes(p.state)).length;
-  const running = $derived(scene.cfg ? (scene.cfg.pod.state === 'running' ? 1 : 0) : scene.svc || scene.ing ? svcCount(['running']) : scene.rows ? count(['running']) : (scene.pods?.[0] ?? 3));
-  const pending = $derived(scene.cfg ? (scene.cfg.pod.state === 'running' ? 0 : 1) : scene.svc || scene.ing ? svcCount(['pending', 'notready']) : scene.rows ? count(['pending', 'crashing']) : (scene.pods?.[1] ?? 0));
+  const schedPods = $derived(scene.sched ? scene.sched.nodes.reduce((n, x) => n + x.pods.filter(p => p.state !== 'oom').length, 0) : 0);
+  const running = $derived(scene.sched ? schedPods : scene.cfg ? (scene.cfg.pod.state === 'running' ? 1 : 0) : scene.svc || scene.ing ? svcCount(['running']) : scene.rows ? count(['running']) : (scene.pods?.[0] ?? 3));
+  const pending = $derived(scene.sched ? (scene.sched.pod?.state === 'pending' || scene.sched.pod?.state === 'oom' ? 1 : 0) : scene.cfg ? (scene.cfg.pod.state === 'running' ? 0 : 1) : scene.svc || scene.ing ? svcCount(['pending', 'notready']) : scene.rows ? count(['pending', 'crashing']) : (scene.pods?.[1] ?? 0));
 
   // Record progress as steps are seen.
   $effect(() => {
@@ -87,7 +89,7 @@
     </div>
     {#key key}
       <div class="stage">
-        {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else if lesson.stage === 'service'}<ServiceStage {scene} />{:else if lesson.stage === 'config'}<ConfigStage {scene} />{:else if lesson.stage === 'ingress'}<IngressStage {scene} />{:else}<Cluster {scene} />{/if}
+        {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else if lesson.stage === 'service'}<ServiceStage {scene} />{:else if lesson.stage === 'config'}<ConfigStage {scene} />{:else if lesson.stage === 'ingress'}<IngressStage {scene} />{:else if lesson.stage === 'sched'}<SchedStage {scene} />{:else}<Cluster {scene} />{/if}
         {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
         {#if ex && ex.at}
           {#if !open}<Hotspot at={ex.at} fixed={lesson.stage !== undefined && lesson.stage !== 'cluster'} {open} label="inspect" onclick={() => (open = true)} />{/if}

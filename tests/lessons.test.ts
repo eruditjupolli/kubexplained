@@ -187,6 +187,43 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
     }
   });
 
+  it('scheduling lessons: every picture has 1-3 nodes whose Pods fit in the capacity bars', () => {
+    if (lesson.stage !== 'sched') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.sched, ...(s.frames ?? []).map(f => f.sched)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: scheduling scenes need sched`).toBeDefined();
+        expect(v!.nodes.length, `${at}: 1-3 nodes`).toBeGreaterThanOrEqual(1);
+        expect(v!.nodes.length).toBeLessThanOrEqual(3);
+        for (const nd of v!.nodes) {
+          expect(nd.pods.length, `${at}: "${nd.name}" has more than 4 Pods`).toBeLessThanOrEqual(4);
+          for (const k of ['cpu', 'mem'] as const) expect(nd.pods.reduce((a, p) => a + p[k], 0), `${at}: "${nd.name}" reserves more ${k} than it has`).toBeLessThanOrEqual(nd[k]);
+        }
+        if (v!.to !== undefined) {
+          const target = v!.nodes[v!.to];
+          expect(target, `${at}: "to" points at a missing node`).toBeDefined();
+          if (target.verdict) expect(target.verdict.ok, `${at}: the Pod is sent to a node that said no`).toBe(true);
+          expect(v!.pod, `${at}: "to" needs a Pod`).toBeDefined();
+        }
+        // The verdicts must agree with the arithmetic of the bars for a Pending Pod.
+        const rq = /cpu (\d+)m · mem (\d+)Mi/.exec(v!.pod?.req ?? '');
+        if (rq && v!.pod!.state === 'pending') {
+          const want = { cpu: Number(rq[1]), mem: Number(rq[2]) };
+          for (const nd of v!.nodes) {
+            const free = { cpu: nd.cpu - nd.pods.reduce((a, p) => a + p.cpu, 0), mem: nd.mem - nd.pods.reduce((a, p) => a + p.mem, 0) };
+            const fits = free.cpu >= want.cpu && free.mem >= want.mem;
+            const text = nd.verdict?.text ?? '';
+            if (/Insufficient cpu/.test(text)) expect(free.cpu < want.cpu, `${at}: "${nd.name}" says Insufficient cpu but has ${free.cpu}m free for ${want.cpu}m`).toBe(true);
+            if (/not enough memory/.test(text)) expect(free.mem < want.mem, `${at}: "${nd.name}" says not enough memory but has ${free.mem}Mi free for ${want.mem}Mi`).toBe(true);
+            if (nd.verdict?.ok) expect(fits, `${at}: "${nd.name}" is marked as fitting but has only ${free.cpu}m / ${free.mem}Mi free for ${want.cpu}m / ${want.mem}Mi`).toBe(true);
+          }
+        }
+        for (const m of v!.pod?.meters ?? []) expect(m.over === (m.use >= m.limit), `${at}: meter "${m.label}" over-flag does not match its numbers`).toBe(true);
+      });
+    }
+  });
+
   it('keeps terminal bubbles for Practice only (Learn scenes stay clean)', () => {
     for (const s of lesson.steps) expect(s.scene.bubbles, `step "${s.title}" has stage bubbles`).toBeUndefined();
   });

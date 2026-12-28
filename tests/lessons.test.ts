@@ -206,6 +206,19 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
           if (target.verdict) expect(target.verdict.ok, `${at}: the Pod is sent to a node that said no`).toBe(true);
           expect(v!.pod, `${at}: "to" needs a Pod`).toBeDefined();
         }
+        // The verdicts must agree with the arithmetic of the bars for a Pending Pod.
+        const rq = /cpu (\d+)m · mem (\d+)Mi/.exec(v!.pod?.req ?? '');
+        if (rq && v!.pod!.state === 'pending') {
+          const want = { cpu: Number(rq[1]), mem: Number(rq[2]) };
+          for (const nd of v!.nodes) {
+            const free = { cpu: nd.cpu - nd.pods.reduce((a, p) => a + p.cpu, 0), mem: nd.mem - nd.pods.reduce((a, p) => a + p.mem, 0) };
+            const fits = free.cpu >= want.cpu && free.mem >= want.mem;
+            const text = nd.verdict?.text ?? '';
+            if (/Insufficient cpu/.test(text)) expect(free.cpu < want.cpu, `${at}: "${nd.name}" says Insufficient cpu but has ${free.cpu}m free for ${want.cpu}m`).toBe(true);
+            if (/not enough memory/.test(text)) expect(free.mem < want.mem, `${at}: "${nd.name}" says not enough memory but has ${free.mem}Mi free for ${want.mem}Mi`).toBe(true);
+            if (nd.verdict?.ok) expect(fits, `${at}: "${nd.name}" is marked as fitting but has only ${free.cpu}m / ${free.mem}Mi free for ${want.cpu}m / ${want.mem}Mi`).toBe(true);
+          }
+        }
         for (const m of v!.pod?.meters ?? []) expect(m.over === (m.use >= m.limit), `${at}: meter "${m.label}" over-flag does not match its numbers`).toBe(true);
       });
     }

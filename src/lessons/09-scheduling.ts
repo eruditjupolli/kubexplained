@@ -21,11 +21,13 @@ const withTerm = (s: Scene, at: readonly [number, number], who: string, tabs: Re
   ({ ...s, bubbles: [{ at, who, side, tabs: tabs as Record<string, [string, string]> }] });
 
 const AT = [480, 230] as const;
+/** Scenes with a single, centred node: the terminal opens to the right of it, not on top of it. */
+const SIDE_AT = [576, 400] as const;
 
 // A small cluster used through the lesson: three nodes with 2 CPUs (2000m) and 4 GiB (4096Mi) each.
 const busy1 = () => [P('api', 700, 1024), P('db', 500, 1024)];
 const busy2 = () => [P('db', 500, 3000), P('cache', 300, 900)];
-const busy3 = () => [P('web', 400, 1024)];
+const busy3 = () => [P('web', 600, 1024)];
 const cluster = (n1: Partial<SchedNode> = {}, n2: Partial<SchedNode> = {}, n3: Partial<SchedNode> = {}): SchedNode[] =>
   [node('node-1', busy1(), n1), node('node-2', busy2(), n2), node('node-3', busy3(), n3)];
 const REQ = 'requests  cpu 500m · mem 256Mi';
@@ -70,7 +72,7 @@ export const scheduling: StepsLesson = {
       example: {
         who: 'requests in the Pod spec', at: AT, side: 'bottom', tab: 'yaml', tabs: {
           yaml: ['kubectl get pod web-1 -o yaml', `spec:\n  containers:\n  - name: web\n    ${mark('resources:')}\n      ${mark('requests:')}\n        cpu: 500m\n        memory: 256Mi`],
-          node: ['kubectl describe node node-3', `Allocated resources:\n  Resource  Requests\n  cpu       ${mark('900m (45%)')}\n  memory    ${mark('1280Mi (31%)')}`],
+          node: ['kubectl describe node node-3', `Allocated resources:\n  Resource  Requests\n  cpu       ${mark('1100m (55%)')}\n  memory    ${mark('1280Mi (31%)')}`],
         },
       },
       tips: [{ kind: 'fun', text: 'The "m" in 500m means *milli*. 500m is half a CPU core, and 1000m is one whole core.' }],
@@ -92,7 +94,7 @@ export const scheduling: StepsLesson = {
         'So the two limits are not equal in risk. Too low a CPU limit makes your app slow. Too low a memory limit makes it crash. Kubernetes then restarts the container, and it may crash again.',
       ],
       example: {
-        who: 'requests and limits together', at: AT, side: 'bottom', tab: 'yaml', tabs: {
+        who: 'requests and limits together', at: SIDE_AT, side: 'right', tab: 'yaml', tabs: {
           yaml: ['kubectl get pod web-1 -o yaml', `resources:\n  requests: {cpu: 250m, memory: 128Mi}\n  ${mark('limits:  {cpu: 500m, memory: 256Mi}')}`],
           top: ['kubectl top pod web-1', `NAME    CPU(cores)   MEMORY(bytes)\nweb-1   ${mark('500m')}         ${mark('240Mi')}`],
         },
@@ -142,7 +144,7 @@ export const scheduling: StepsLesson = {
         'There are two causes. The limit may simply be **too low** for what the app really needs, so raise it. Or the app has a **memory leak**, and a higher limit only delays the crash. Compare the usage over time to tell which one it is.',
       ],
       example: {
-        who: 'why does it keep restarting?', at: AT, side: 'bottom', tab: 'describe', tabs: {
+        who: 'why does it keep restarting?', at: SIDE_AT, side: 'right', tab: 'describe', tabs: {
           get: ['kubectl get pod worker-1', `NAME       READY   STATUS             RESTARTS\nworker-1   0/1     ${bad('CrashLoopBackOff')}   6`],
           describe: ['kubectl describe pod worker-1', `Last State:  Terminated\n  Reason:    ${bad('OOMKilled')}\n  Exit Code: ${bad('137')}\nLimits:\n  memory:    ${mark('256Mi')}`],
         },
@@ -173,7 +175,7 @@ export const scheduling: StepsLesson = {
           label: ['kubectl label node node-1 disk=ssd', good('node/node-1 labeled')],
         },
       },
-      tips: [{ kind: 'tip', text: 'For softer rules, such as *prefer* SSD but accept anything, use **node affinity**. It is a more flexible version of `nodeSelector`.' }],
+      tips: [{ kind: 'tip', text: 'For softer rules, such as *prefer* SSD but accept anything, use **node affinity**, which is explained in the next step.' }],
       scene: {
         sched: { nodes: cluster({ labels: 'disk=hdd' }, { labels: 'disk=ssd' }, { labels: 'disk=hdd' }), pod: { name: 'db-1', req: 'requests  cpu 200m · mem 128Mi', extra: 'nodeSelector: disk=ssd', state: 'pending' } },
         frames: [
@@ -183,6 +185,33 @@ export const scheduling: StepsLesson = {
           frame('A selector no node satisfies, like disk=nvme, leaves the Pod Pending.', { nodes: cluster({ labels: 'disk=hdd', verdict: no('label missing') }, { labels: 'disk=ssd', verdict: no('label missing') }, { labels: 'disk=hdd', verdict: no('label missing') }), pod: { name: 'db-2', req: 'requests  cpu 200m · mem 128Mi', extra: 'nodeSelector: disk=nvme', state: 'pending' }, fail: true }),
         ],
         frameMs: 3600,
+      },
+    },
+    {
+      label: 'Affinity', kind: 'CONCEPT', title: 'Node affinity: required and preferred rules',
+      body: [
+        '`nodeSelector` is all or nothing: the node has the label, or it is out. **Node affinity** is the same idea with more power. It can use operators such as `In`, `NotIn` and `Exists`, so a rule can say *disk is ssd or nvme*, and it comes in two strengths: a **required** rule and a **preferred** rule.',
+        'A **required** rule (`requiredDuringSchedulingIgnoredDuringExecution`) is a hard filter, just like a selector. A **preferred** rule (`preferredDuringSchedulingIgnoredDuringExecution`) is only a **score bonus**. In the loop, node-1 fails the required rule and is out. Of the two nodes left, node-3 also has the preferred label `zone=a`, so it scores higher and wins.',
+        'If no node had the preferred label, the Pod would still be placed on one that passes the required rule. Preferences never leave a Pod Pending. The long word **IgnoredDuringExecution** says the rules are only checked when the Pod is placed: changing a label later does not move a running Pod.',
+      ],
+      example: {
+        who: 'node affinity in the Pod spec', at: AT, side: 'bottom', tab: 'yaml', tabs: {
+          yaml: ['kubectl get pod api-1 -o yaml', `spec:\n  affinity:\n    nodeAffinity:\n      ${mark('requiredDuringSchedulingIgnoredDuringExecution:')}\n        nodeSelectorTerms:\n        - matchExpressions:\n          - {key: disk, operator: In, values: [ssd]}\n      ${mark('preferredDuringSchedulingIgnoredDuringExecution:')}\n      - weight: 80\n        preference:\n          matchExpressions:\n          - {key: zone, operator: In, values: [a]}`],
+        },
+      },
+      tips: [
+        { kind: 'simple', text: '**Required** is a must: *only ssd*. **Preferred** is a wish: *zone a if you can*.' },
+        { kind: 'fun', text: 'There is also **Pod affinity and anti-affinity**: *run next to* or *keep away from* other Pods. Anti-affinity is how replicas are spread over different nodes.' },
+      ],
+      scene: {
+        sched: { nodes: cluster({ labels: 'disk=hdd · zone=a' }, { labels: 'disk=ssd · zone=b' }, { labels: 'disk=ssd · zone=a' }), pod: { name: 'api-1', req: 'requests  cpu 200m · mem 128Mi', extra: 'required disk=ssd · preferred zone=a', state: 'pending' } },
+        frames: [
+          frame('api-1 requires disk=ssd and would like zone=a.', { nodes: cluster({ labels: 'disk=hdd · zone=a' }, { labels: 'disk=ssd · zone=b' }, { labels: 'disk=ssd · zone=a' }), pod: { name: 'api-1', req: 'requests  cpu 200m · mem 128Mi', extra: 'required disk=ssd · preferred zone=a', state: 'pending' } }),
+          frame('The required rule filters: node-1 has disk=hdd, so it is out.', { nodes: cluster({ labels: 'disk=hdd · zone=a', verdict: no('required disk=ssd fails') }, { labels: 'disk=ssd · zone=b', verdict: ok('required rule met') }, { labels: 'disk=ssd · zone=a', verdict: ok('required rule met') }), pod: { name: 'api-1', req: 'requests  cpu 200m · mem 128Mi', extra: 'required disk=ssd · preferred zone=a', state: 'pending' } }),
+          frame('The preferred rule only adds score: node-3 is in zone=a.', { nodes: cluster({ labels: 'disk=hdd · zone=a', verdict: no('required disk=ssd fails') }, { labels: 'disk=ssd · zone=b', verdict: ok('score 60') }, { labels: 'disk=ssd · zone=a', verdict: ok('score 90 · zone=a bonus') }), pod: { name: 'api-1', req: 'requests  cpu 200m · mem 128Mi', extra: 'required disk=ssd · preferred zone=a', state: 'pending' } }),
+          frame('node-3 wins and api-1 is placed there.', { nodes: cluster({ labels: 'disk=hdd · zone=a' }, { labels: 'disk=ssd · zone=b' }, { labels: 'disk=ssd · zone=a', pods: [...busy3(), P('api-1', 200, 128, { new: true })], verdict: ok('picked') }), pod: { name: 'api-1', req: 'requests  cpu 200m · mem 128Mi', extra: 'required disk=ssd · preferred zone=a', state: 'placed' }, to: 2 }),
+        ],
+        frameMs: 3800,
       },
     },
     {
@@ -201,12 +230,12 @@ export const scheduling: StepsLesson = {
       },
       tips: [{ kind: 'simple', text: 'A taint is a *keep out* sign on the door. A toleration is a pass that says the sign does not apply to you.' }],
       scene: {
-        sched: { nodes: cluster({}, {}, { taint: 'gpu=true:NoSchedule' }), pod: { name: 'web-2', req: 'requests  cpu 300m · mem 128Mi', state: 'pending' } },
+        sched: { nodes: cluster({}, {}, { taint: 'gpu=true:NoSchedule' }), pod: { name: 'web-2', req: 'requests  cpu 300m · mem 256Mi', state: 'pending' } },
         frames: [
-          frame('node-3 carries the taint gpu=true:NoSchedule.', { nodes: cluster({}, {}, { taint: 'gpu=true:NoSchedule' }), pod: { name: 'web-2', req: 'requests  cpu 300m · mem 128Mi', state: 'pending' } }),
-          frame('web-2 has no toleration, so node-3 turns it away.', { nodes: cluster({ verdict: ok('fits') }, { verdict: no('not enough memory') }, { taint: 'gpu=true:NoSchedule', verdict: no('untolerated taint') }), pod: { name: 'web-2', req: 'requests  cpu 300m · mem 128Mi', state: 'pending' } }),
-          frame('train-1 tolerates gpu=true, so node-3 accepts it.', { nodes: cluster({ verdict: ok('fits') }, { verdict: no('not enough memory') }, { taint: 'gpu=true:NoSchedule', verdict: ok('taint tolerated') }), pod: { name: 'train-1', req: 'requests  cpu 300m · mem 128Mi', extra: 'tolerates gpu=true', state: 'pending' } }),
-          frame('It lands on node-3, a node that ordinary Pods cannot use.', { nodes: cluster({}, {}, { taint: 'gpu=true:NoSchedule', pods: [...busy3(), P('train-1', 300, 128, { new: true })], verdict: ok('picked') }), pod: { name: 'train-1', req: 'requests  cpu 300m · mem 128Mi', extra: 'tolerates gpu=true', state: 'placed' }, to: 2 }),
+          frame('node-3 carries the taint gpu=true:NoSchedule.', { nodes: cluster({}, {}, { taint: 'gpu=true:NoSchedule' }), pod: { name: 'web-2', req: 'requests  cpu 300m · mem 256Mi', state: 'pending' } }),
+          frame('web-2 has no toleration, so node-3 turns it away.', { nodes: cluster({ verdict: ok('fits') }, { verdict: no('not enough memory') }, { taint: 'gpu=true:NoSchedule', verdict: no('untolerated taint') }), pod: { name: 'web-2', req: 'requests  cpu 300m · mem 256Mi', state: 'pending' } }),
+          frame('train-1 tolerates gpu=true, so node-3 accepts it.', { nodes: cluster({ verdict: ok('fits') }, { verdict: no('not enough memory') }, { taint: 'gpu=true:NoSchedule', verdict: ok('taint tolerated') }), pod: { name: 'train-1', req: 'requests  cpu 300m · mem 256Mi', extra: 'tolerates gpu=true', state: 'pending' } }),
+          frame('It lands on node-3, a node that ordinary Pods cannot use.', { nodes: cluster({}, {}, { taint: 'gpu=true:NoSchedule', pods: [...busy3(), P('train-1', 300, 256, { new: true })], verdict: ok('picked') }), pod: { name: 'train-1', req: 'requests  cpu 300m · mem 256Mi', extra: 'tolerates gpu=true', state: 'placed' }, to: 2 }),
         ],
         frameMs: 3600,
       },
@@ -215,7 +244,7 @@ export const scheduling: StepsLesson = {
       label: 'Recap', kind: 'RECAP', title: 'Room, rules and ceilings',
       body: [
         'The **scheduler** picks a node for every Pending Pod: it **filters** out nodes that cannot take it, then **scores** the rest. It counts what Pods **request**, not what they use. **Limits** are enforced at runtime: too much CPU is throttled, too much memory is `OOMKilled`.',
-        '**Labels** with `nodeSelector` steer a Pod toward nodes, and **taints** with **tolerations** keep Pods away from nodes. When a Pod stays Pending, read the `FailedScheduling` event, which lists why each node said no.',
+        '**Labels** with `nodeSelector` or **node affinity** steer a Pod toward nodes, and **taints** with **tolerations** keep Pods away from nodes. When a Pod stays Pending, read the `FailedScheduling` event, which lists why each node said no.',
       ],
       tips: [{ kind: 'simple', text: 'Requests decide **where** a Pod goes. Limits decide **what happens** when it takes too much.' }],
       scene: { sched: { nodes: cluster(), pod: { name: 'web-1', req: REQ, state: 'pending' } } },
@@ -242,8 +271,8 @@ export const scheduling: StepsLesson = {
       prompt: 'A Pod keeps restarting and the status flips to `CrashLoopBackOff`. The terminal shows its last state. What is happening?',
       scene: withTerm(
         { sched: { nodes: [node('node-1', [P('worker-1', 250, 128, { state: 'oom' })])], pod: { name: 'worker-1', state: 'oom', meters: [meter('memory', 256, 256, 'Mi', true)] }, fail: true } },
-        AT, 'kubectl describe pod worker-1',
-        { describe: ['kubectl describe pod worker-1', `Last State:  Terminated\n  Reason:    ${bad('OOMKilled')}\n  Exit Code: ${bad('137')}\nLimits:\n  memory:    256Mi`] }, 'bottom'),
+        SIDE_AT, 'kubectl describe pod worker-1',
+        { describe: ['kubectl describe pod worker-1', `Last State:  Terminated\n  Reason:    ${bad('OOMKilled')}\n  Exit Code: ${bad('137')}\nLimits:\n  memory:    256Mi`] }, 'right'),
       options: [
         { t: 'The container reaches its memory limit and is killed, so raise the limit or fix a leak', ok: true, why: 'Right. OOMKilled with exit code 137 means the container went over its memory limit. Memory cannot be throttled, so it is killed and restarted.' },
         { t: 'The scheduler cannot find a node', why: 'The Pod has a node and ran. A scheduling problem would leave it Pending, with no restarts.' },
@@ -252,10 +281,10 @@ export const scheduling: StepsLesson = {
       ],
     },
     {
-      title: 'The tainted node', review: 6,
+      title: 'The tainted node', review: 7,
       prompt: 'node-3 is the only node with room for this Pod, but the Pod stays Pending. Read the event: what does it need?',
       scene: withTerm(
-        { sched: { nodes: cluster({ verdict: no('Insufficient cpu') }, { verdict: no('Insufficient cpu') }, { taint: 'gpu=true:NoSchedule', verdict: no('untolerated taint') }), pod: { name: 'job-1', req: 'requests  cpu 1000m · mem 256Mi', state: 'pending' }, fail: true } },
+        { sched: { nodes: cluster({ verdict: no('Insufficient cpu') }, { verdict: no('Insufficient cpu') }, { taint: 'gpu=true:NoSchedule', verdict: no('untolerated taint') }), pod: { name: 'job-1', req: 'requests  cpu 1300m · mem 256Mi', state: 'pending' }, fail: true } },
         AT, 'kubectl describe pod job-1',
         { events: ['kubectl describe pod job-1', `Warning  FailedScheduling\n${bad('0/3 nodes are available:')}\n  ${bad('2 Insufficient cpu,')}\n  ${bad('1 node(s) had untolerated taint {gpu: true}.')}`] }, 'bottom'),
       options: [

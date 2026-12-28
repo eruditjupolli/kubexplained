@@ -19,6 +19,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);
   background-image:radial-gradient(900px 400px at 15% -10%,#326CE526,transparent 70%)}
 button{font:inherit;color:inherit;cursor:pointer}
 code{font-family:var(--mono);font-size:.88em;background:var(--card2);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+p code,li code{overflow-wrap:anywhere}
 a{color:var(--docker)}
 
 /* header */

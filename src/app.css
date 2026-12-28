@@ -230,3 +230,13 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .callout .c-h{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px;color:var(--docker)}
 .callout.fun .c-ico{background:color-mix(in srgb,var(--warn) 24%,transparent);color:var(--warn)}.callout.fun .c-h{color:var(--warn)}
 .callout.simple .c-ico{background:color-mix(in srgb,var(--ok) 24%,transparent);color:var(--ok)}.callout.simple .c-h{color:var(--ok)}
+
+/* workload stage */
+.wl-sub{font:600 12px var(--mono);fill:var(--muted);text-anchor:middle}
+.wl-sub.left{text-anchor:start}
+.wl-rs{transition:opacity .3s}.wl-rs.dim,.link.dim{opacity:.35}
+.wl-slot{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 5}
+.dimtxt{fill:var(--muted)}
+.wl-count{font:700 13px var(--sans);fill:var(--ink2);text-anchor:middle}
+.wl-bad{fill:#ff5f57;stroke:var(--panel-fill);stroke-width:2}
+.wl-badx{font:800 12px var(--sans);fill:#fff;text-anchor:middle}

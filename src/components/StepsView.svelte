@@ -1,5 +1,6 @@
 <script lang="ts">
   import Cluster from './Cluster.svelte';
+  import WorkloadStage from './WorkloadStage.svelte';
   import Bubble from './Bubble.svelte';
   import Hotspot from './Hotspot.svelte';
   import Strip from './Strip.svelte';
@@ -22,8 +23,9 @@
   const ex = $derived(mode === 'learn' ? lesson.steps[step].example : undefined);
   // A new step starts with the terminal closed.
   $effect(() => { void key; open = false; });
-  const running = $derived(scene.pods?.[0] ?? 3);
-  const pending = $derived(scene.pods?.[1] ?? 0);
+  const count = (s: string[]) => (scene.rows ?? []).reduce((n, r) => n + r.pods.filter(p => s.includes(p)).length, 0);
+  const running = $derived(scene.rows ? count(['running']) : (scene.pods?.[0] ?? 3));
+  const pending = $derived(scene.rows ? count(['pending', 'crashing']) : (scene.pods?.[1] ?? 0));
 
   // Record progress as steps are seen.
   $effect(() => {
@@ -61,7 +63,7 @@
     </div>
     {#key key}
       <div class="stage">
-        <Cluster {scene} />
+        {#if lesson.stage === 'workload'}<WorkloadStage {scene} />{:else}<Cluster {scene} />{/if}
         {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
         {#if ex && ex.at}
           {#if !open}<Hotspot at={ex.at} {open} label="inspect" onclick={() => (open = true)} />{/if}

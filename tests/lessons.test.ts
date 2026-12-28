@@ -101,6 +101,20 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
     }
   });
 
+  it('workload lessons: every scene has a deploy or ReplicaSet rows that fit the stage', () => {
+    if (lesson.stage !== 'workload') return;
+    for (const [where, s] of scenes(lesson)) {
+      expect(s.rows?.length, `${where}: workload scenes need 1-2 rows`).toBeGreaterThanOrEqual(1);
+      expect(s.rows!.length).toBeLessThanOrEqual(2);
+      for (const r of s.rows!) {
+        expect(Math.max(r.want, r.pods.length), `${where}: "${r.name}" has more than 5 slots`).toBeLessThanOrEqual(5);
+        expect(r.want).toBeGreaterThanOrEqual(0);
+      }
+      expect(new Set(s.rows!.map(r => r.id)).size, `${where}: duplicate row ids`).toBe(s.rows!.length);
+      for (const h of s.hl ?? []) expect(h === 'deploy' ? !!s.deploy : s.rows!.some(r => r.id === h), `${where}: highlight "${h}" does not exist`).toBe(true);
+    }
+  });
+
   it('keeps terminal bubbles for Practice only (Learn scenes stay clean)', () => {
     for (const s of lesson.steps) expect(s.scene.bubbles, `step "${s.title}" has stage bubbles`).toBeUndefined();
   });

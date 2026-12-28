@@ -1,6 +1,7 @@
 <script lang="ts">
   import Cluster from './Cluster.svelte';
   import WorkloadStage from './WorkloadStage.svelte';
+  import ServiceStage from './ServiceStage.svelte';
   import Playground from './Playground.svelte';
   import { simulate, type RolloutParams } from '../lib/rollout';
   import Bubble from './Bubble.svelte';
@@ -27,7 +28,7 @@
   const sim = $derived(simulate(pg));
   const showPg = $derived(mode === 'learn' && !!lesson.steps[step].playground);
   const frames = $derived(showPg ? [...sim.frames, sim.frames[sim.frames.length - 1], sim.frames[sim.frames.length - 1]] : baseScene.frames);
-  const cap = $derived(frames ? Math.max(0, ...frames.flatMap(f => f.rows.map(r => Math.max(r.want, r.pods.length)))) : undefined);
+  const cap = $derived(frames ? Math.max(0, ...frames.flatMap(f => (f.rows ?? []).map(r => Math.max(r.want, r.pods.length)))) : undefined);
 
   // Animation clock: loops through the frames of a scene. Reduced motion shows the final frame only.
   let fi = $state(0);
@@ -44,8 +45,9 @@
   // A new step starts with the terminal closed.
   $effect(() => { void key; open = false; });
   const count = (s: string[]) => (scene.rows ?? []).reduce((n, r) => n + r.pods.filter(p => s.includes(p)).length, 0);
-  const running = $derived(scene.rows ? count(['running']) : (scene.pods?.[0] ?? 3));
-  const pending = $derived(scene.rows ? count(['pending', 'crashing']) : (scene.pods?.[1] ?? 0));
+  const svcCount = (s: string[]) => (scene.svc?.pods ?? []).filter(p => s.includes(p.state)).length;
+  const running = $derived(scene.svc ? svcCount(['running']) : scene.rows ? count(['running']) : (scene.pods?.[0] ?? 3));
+  const pending = $derived(scene.svc ? svcCount(['pending', 'notready']) : scene.rows ? count(['pending', 'crashing']) : (scene.pods?.[1] ?? 0));
 
   // Record progress as steps are seen.
   $effect(() => {
@@ -83,7 +85,7 @@
     </div>
     {#key key}
       <div class="stage">
-        {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else}<Cluster {scene} />{/if}
+        {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else if lesson.stage === 'service'}<ServiceStage {scene} />{:else}<Cluster {scene} />{/if}
         {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
         {#if ex && ex.at}
           {#if !open}<Hotspot at={ex.at} {open} label="inspect" onclick={() => (open = true)} />{/if}

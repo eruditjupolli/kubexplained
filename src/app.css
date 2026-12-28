@@ -266,3 +266,5 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .pg-note.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--ink)}
 .pg-note.bad{background:#ff5f5722;color:var(--ink)}
 .pg-btns{display:flex;gap:8px;margin:0 0 12px}
+.wl-sub.mismatch{fill:#ff7b72}
+.pod-fx.dim{opacity:.35}

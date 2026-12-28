@@ -120,6 +120,26 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
     }
   });
 
+  it('service lessons: every picture has valid Pods and a request that reaches a real Pod', () => {
+    if (lesson.stage !== 'service') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.svc, ...(s.frames ?? []).map(f => f.svc)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: service scenes need svc`).toBeDefined();
+        expect(v!.pods.length, `${at}: 1-6 Pods`).toBeGreaterThanOrEqual(1);
+        expect(v!.pods.length).toBeLessThanOrEqual(6);
+        if (v!.hit !== undefined && !v!.fail) {
+          const p = v!.pods[v!.hit];
+          expect(p, `${at}: hit points at a missing Pod`).toBeDefined();
+          expect(p.state, `${at}: a request reaches a Pod that cannot answer`).toBe('running');
+          expect(p.match !== false, `${at}: a request reaches a Pod the selector does not match`).toBe(true);
+        }
+        if (v!.entry) expect(v!.client?.outside, `${at}: an entry point needs a client outside the cluster`).toBe(true);
+      });
+    }
+  });
+
   it('keeps terminal bubbles for Practice only (Learn scenes stay clean)', () => {
     for (const s of lesson.steps) expect(s.scene.bubbles, `step "${s.title}" has stage bubbles`).toBeUndefined();
   });

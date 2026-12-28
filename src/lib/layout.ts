@@ -27,6 +27,13 @@ type Prim =
 
 /** 24x24 glyphs as data, so they render as elements rather than raw SVG strings. */
 export const ICONS: Record<IconName, Prim[]> = {
+  service: [
+    { t: 'ellipse', cx: 5, cy: 12, rx: 2.5, ry: 2.5 }, { t: 'ellipse', cx: 19, cy: 5, rx: 2.5, ry: 2.5 },
+    { t: 'ellipse', cx: 19, cy: 12, rx: 2.5, ry: 2.5 }, { t: 'ellipse', cx: 19, cy: 19, rx: 2.5, ry: 2.5 },
+    { t: 'path', d: 'M7.5 12h9M7.2 11l9.6-5M7.2 13l9.6 5' },
+  ],
+  client: [{ t: 'rect', x: 3, y: 4, w: 18, h: 12, rx: 2 }, { t: 'path', d: 'M8 20h8M12 16v4' }],
+  cloud: [{ t: 'path', d: 'M7 18a4 4 0 0 1-.6-7.9A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9H7z' }],
   api: [{ t: 'path', d: 'M4 8h14m-4-4 4 4-4 4M20 16H6m4-4-4 4 4 4' }],
   etcd: [
     { t: 'ellipse', cx: 12, cy: 6, rx: 7, ry: 3 },

@@ -4,7 +4,7 @@
   import type { Waypoint } from '../lib/types';
   import { ui } from '../lib/state.svelte';
 
-  let { path }: { path: Waypoint[] } = $props();
+  let { path, seg = 1300 }: { path: Waypoint[]; seg?: number } = $props();
   const pts = $derived(path.map(resolve));
   const d = $derived('M' + pts.map(p => `${p.x},${p.y}`).join(' L'));
   let dot: SVGCircleElement | undefined = $state();
@@ -16,7 +16,7 @@
     const frames: Keyframe[] = pts.map((p, i) => ({ transform: `translate(${p.x}px,${p.y}px)`, offset: (i / n) * 0.8, opacity: 1 }));
     frames.push({ transform: `translate(${last.x}px,${last.y}px)`, offset: 0.92, opacity: 1 });
     frames.push({ transform: `translate(${last.x}px,${last.y}px)`, offset: 1, opacity: 0 });
-    anim = dot.animate(frames, { duration: 1300 * n + 900, iterations: Infinity, easing: 'ease-in-out' });
+    anim = dot.animate(frames, { duration: seg * n + seg * 0.7, iterations: Infinity, easing: 'ease-in-out' });
     if (untrack(() => ui.paused)) anim.pause();
     return () => { anim?.cancel(); anim = undefined; };
   });

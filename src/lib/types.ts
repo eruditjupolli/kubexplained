@@ -75,6 +75,17 @@ export interface SvcView {
   dim?: ('client' | 'svc' | 'pods')[];
 }
 
+/** The journey of a Pod, from "scheduled" to "reachable". */
+export const TRI_STAGES = ['Scheduled', 'Image pulled', 'Config ready', 'Running', 'Ready', 'Reachable'] as const;
+/** One card in a debugging trail. */
+export interface TriCard { kind: 'symptom' | 'check' | 'finding' | 'fix'; title: string; lines?: string[] }
+/** One picture of the triage stage: how far the Pod got, and the trail of what you did about it. */
+export interface TriView {
+  /** One entry per TRI_STAGES: passed, failed, or not looked at yet. */
+  stages: ('ok' | 'fail' | 'todo')[];
+  cards: TriCard[];
+}
+
 /** A Pod sitting on a node, with what it reserved (requests). */
 export interface SchedPod { name: string; cpu: number; mem: number; state?: 'running' | 'oom'; new?: boolean }
 export interface SchedNode {
@@ -149,6 +160,7 @@ export interface Frame {
   cfg?: CfgView;
   ing?: IngView;
   sched?: SchedView;
+  tri?: TriView;
   hl?: ('deploy' | 'old' | 'new')[];
   /** Short line shown under the diagram while this frame is on screen. */
   caption?: string;
@@ -164,6 +176,7 @@ export interface Scene {
   cfg?: CfgView;
   ing?: IngView;
   sched?: SchedView;
+  tri?: TriView;
   /** Looping animation: each frame replaces deploy/rows/hl/caption in turn. */
   frames?: Frame[];
   /** Milliseconds per frame (default 1500). */
@@ -228,7 +241,7 @@ interface LessonBase {
 export interface StepsLesson extends LessonBase {
   format: 'steps';
   /** `cluster` (default) draws the whole cluster. `workload` draws a Deployment, its ReplicaSets and their Pods. `service` draws a client, a Service and the Pods behind it. `config` draws ConfigMap and Secret cards feeding a Pod. */
-  stage?: 'cluster' | 'workload' | 'service' | 'config' | 'ingress' | 'sched';
+  stage?: 'cluster' | 'workload' | 'service' | 'config' | 'ingress' | 'sched' | 'triage';
   steps: Step[];
   practice: Question[];
 }

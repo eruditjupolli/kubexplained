@@ -224,6 +224,28 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
     }
   });
 
+  it('triage lessons: the journey track is consistent and every card fits', () => {
+    if (lesson.stage !== 'triage') return;
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.tri, ...(s.frames ?? []).map(f => f.tri)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: triage scenes need tri`).toBeDefined();
+        expect(v!.stages.length, `${at}: one entry per stage`).toBe(6);
+        const firstBad = v!.stages.findIndex(x => x !== 'ok');
+        // Passed stages come first, then at most one failure, then stages not looked at yet.
+        if (firstBad >= 0) expect(v!.stages.slice(firstBad + (v!.stages[firstBad] === 'fail' ? 1 : 0)).every(x => x === 'todo'), `${at}: stages after the first problem must be "todo"`).toBe(true);
+        expect(v!.stages.filter(x => x === 'fail').length, `${at}: at most one failing stage`).toBeLessThanOrEqual(1);
+        expect(v!.cards.length, `${at}: at most 4 cards`).toBeLessThanOrEqual(4);
+        for (const c of v!.cards) {
+          expect(c.title.length, `${at}: card title "${c.title}" is too long`).toBeLessThanOrEqual(19);
+          expect((c.lines ?? []).length, `${at}: card "${c.title}" has more than 3 lines`).toBeLessThanOrEqual(3);
+          for (const ln of c.lines ?? []) expect(ln.length, `${at}: line "${ln}" is too long for a card`).toBeLessThanOrEqual(26);
+        }
+      });
+    }
+  });
+
   it('keeps terminal bubbles for Practice only (Learn scenes stay clean)', () => {
     for (const s of lesson.steps) expect(s.scene.bubbles, `step "${s.title}" has stage bubbles`).toBeUndefined();
   });

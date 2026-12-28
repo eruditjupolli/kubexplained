@@ -5,6 +5,7 @@
   import ConfigStage from './ConfigStage.svelte';
   import Playground from './Playground.svelte';
   import { simulate, type RolloutParams } from '../lib/rollout';
+  import TriageStage from './TriageStage.svelte';
   import SchedStage from './SchedStage.svelte';
   import IngressStage from './IngressStage.svelte';
   import Bubble from './Bubble.svelte';
@@ -79,8 +80,13 @@
   <section class="stage-card">
     <div class="stage-top">
       <div class="status">
-        <span class="r"><i></i>{running} Pods running</span>
-        {#if pending}<span class="p"><i></i>{pending} pending</span>{/if}
+        {#if scene.tri}
+          <span class="r"><i></i>{scene.tri.stages.filter(s => s === 'ok').length} of {scene.tri.stages.length} stages passing</span>
+          {#if scene.tri.stages.includes('fail')}<span class="p bad"><i></i>1 failing</span>{/if}
+        {:else}
+          <span class="r"><i></i>{running} Pods running</span>
+          {#if pending}<span class="p"><i></i>{pending} pending</span>{/if}
+        {/if}
       </div>
       <div class="tools">
         <button class="icon-btn sm" title="Replay (R)" aria-label="Replay" onclick={() => replay++}>↻</button>
@@ -89,7 +95,7 @@
     </div>
     {#key key}
       <div class="stage">
-        {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else if lesson.stage === 'service'}<ServiceStage {scene} />{:else if lesson.stage === 'config'}<ConfigStage {scene} />{:else if lesson.stage === 'ingress'}<IngressStage {scene} />{:else if lesson.stage === 'sched'}<SchedStage {scene} />{:else}<Cluster {scene} />{/if}
+        {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else if lesson.stage === 'service'}<ServiceStage {scene} />{:else if lesson.stage === 'config'}<ConfigStage {scene} />{:else if lesson.stage === 'ingress'}<IngressStage {scene} />{:else if lesson.stage === 'sched'}<SchedStage {scene} />{:else if lesson.stage === 'triage'}<TriageStage {scene} />{:else}<Cluster {scene} />{/if}
         {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
         {#if ex && ex.at}
           {#if !open}<Hotspot at={ex.at} fixed={lesson.stage !== undefined && lesson.stage !== 'cluster'} {open} label="inspect" onclick={() => (open = true)} />{/if}

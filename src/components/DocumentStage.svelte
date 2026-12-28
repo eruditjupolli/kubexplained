@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Terminal from './Terminal.svelte';
   import { tokenize } from '../lib/yaml';
   import type { DocumentLesson } from '../lib/types';
 
@@ -44,17 +43,13 @@
   </div>
 
   <div class="docaside">
-    {#if sel}
-      {#key sel.id}<Terminal who={sel.terminal.who} tab={sel.terminal.tab} tabs={sel.terminal.tabs} />{/key}
-    {:else}
-      <div class="hintcard">
-        <b>Click any line of the manifest</b>
-        <span>to see what it means and how Kubernetes uses it.</span>
-        <div class="legend2">
-          <span><i class="sw you"></i>Lines you write</span>
-          <span><i class="sw k8s"></i>Lines Kubernetes writes</span>
-        </div>
+    <div class="hintcard">
+      <b>{sel ? sel.label : 'Click any line of the manifest'}</b>
+      <span>{sel ? `${sel.writer} writes this part.` : 'to see what it means and how Kubernetes uses it.'}</span>
+      <div class="legend2">
+        <span><i class="sw you"></i>Lines you write</span>
+        <span><i class="sw k8s"></i>Lines Kubernetes writes</span>
       </div>
-    {/if}
+    </div>
   </div>
 </div>

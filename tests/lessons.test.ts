@@ -20,20 +20,20 @@ function strings(l: Lesson): string[] {
   const out: string[] = [l.title, l.sub, l.docs.label];
   if (l.format === 'steps') {
     const scene = (s: Scene) => (s.bubbles ?? []).forEach(b => bubbleStrings(b, out));
-    l.steps.forEach(s => { out.push(s.label, s.title, s.text, s.key, ...s.facts); scene(s.scene); });
+    l.steps.forEach(s => { out.push(s.label, s.title, ...s.body); if (s.example) bubbleStrings(s.example, out); scene(s.scene); });
     l.practice.forEach(q => { out.push(q.title, q.prompt, ...q.options.flatMap(o => [o.t, o.why])); scene(q.scene); });
   } else if (l.format === 'explorer') {
-    out.push(l.frame, l.intro.title, l.intro.text, l.intro.key, ...l.intro.facts);
+    out.push(l.frame, l.intro.title, ...l.intro.body);
     l.links.forEach(k => out.push(k.label));
     l.items.forEach(i => {
-      out.push(i.label, i.kicker, i.watches, i.acts, i.summary, i.key, ...i.facts);
-      bubbleStrings(i.terminal, out);
+      out.push(i.label, i.name, i.kicker, i.watches, i.acts, ...i.body);
+      bubbleStrings(i.example, out);
     });
   } else {
-    out.push(l.intro.title, l.intro.text, l.intro.key, ...l.intro.facts);
+    out.push(l.intro.title, ...l.intro.body);
     l.fields.forEach(f => {
-      out.push(f.label, f.kicker, f.writer, f.needed, f.summary, f.key, ...f.facts);
-      bubbleStrings(f.terminal, out);
+      out.push(f.label, f.kicker, f.writer, f.needed, ...f.body);
+      bubbleStrings(f.example, out);
     });
   }
   return out;
@@ -72,8 +72,9 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
   it('has steps with every required field', () => {
     expect(lesson.steps.length).toBeGreaterThan(0);
     for (const s of lesson.steps) {
-      for (const f of [s.label, s.title, s.text, s.key]) expect(f.trim().length, `empty field in "${s.title}"`).toBeGreaterThan(0);
-      expect(s.facts.length, `"${s.title}" needs facts`).toBeGreaterThan(0);
+      for (const f of [s.label, s.title]) expect(f.trim().length, `empty field in "${s.title}"`).toBeGreaterThan(0);
+      expect(s.body.length, `"${s.title}" needs 2+ paragraphs`).toBeGreaterThanOrEqual(2);
+      for (const p of s.body) expect(p.trim().length, `empty paragraph in "${s.title}"`).toBeGreaterThan(60);
     }
   });
 
@@ -90,6 +91,10 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
         if (b.tab) expect(b.tab in b.tabs, `${where}: default tab "${b.tab}" missing`).toBe(true);
       }
     }
+  });
+
+  it('keeps terminal bubbles for Practice only (Learn scenes stay clean)', () => {
+    for (const s of lesson.steps) expect(s.scene.bubbles, `step "${s.title}" has stage bubbles`).toBeUndefined();
   });
 
   it('has exactly one correct answer per question and a valid review link', () => {
@@ -110,11 +115,11 @@ describe.each(lessons.filter((l): l is ExplorerLesson => l.format === 'explorer'
     expect(new Set(ids).size, 'duplicate item ids').toBe(ids.length);
     expect(lesson.items.length).toBeGreaterThanOrEqual(2);
     for (const i of lesson.items) {
-      for (const f of [i.label, i.watches, i.acts, i.summary, i.key]) expect(f.trim().length, `empty field in "${i.label}"`).toBeGreaterThan(0);
-      expect(i.facts.length, `"${i.label}" needs facts`).toBeGreaterThan(0);
+      for (const f of [i.label, i.name, i.watches, i.acts]) expect(f.trim().length, `empty field in "${i.label}"`).toBeGreaterThan(0);
+      expect(i.body.length, `"${i.label}" needs 2+ paragraphs`).toBeGreaterThanOrEqual(2);
       expect(i.icon in ICONS, `"${i.label}": unknown icon`).toBe(true);
-      expect(Object.keys(i.terminal.tabs).length).toBeGreaterThan(0);
-      if (i.terminal.tab) expect(i.terminal.tab in i.terminal.tabs, `"${i.label}": default tab missing`).toBe(true);
+      expect(Object.keys(i.example.tabs).length).toBeGreaterThan(0);
+      if (i.example.tab) expect(i.example.tab in i.example.tabs, `"${i.label}": default tab missing`).toBe(true);
     }
   });
 
@@ -145,10 +150,10 @@ describe.each(lessons.filter((l): l is DocumentLesson => l.format === 'document'
     const ids = lesson.fields.map(f => f.id);
     expect(new Set(ids).size, 'duplicate field ids').toBe(ids.length);
     for (const f of lesson.fields) {
-      for (const t of [f.label, f.writer, f.needed, f.summary, f.key]) expect(t.trim().length, `empty field in "${f.label}"`).toBeGreaterThan(0);
-      expect(f.facts.length, `"${f.label}" needs facts`).toBeGreaterThan(0);
-      expect(Object.keys(f.terminal.tabs).length).toBeGreaterThan(0);
-      if (f.terminal.tab) expect(f.terminal.tab in f.terminal.tabs, `"${f.label}": default tab missing`).toBe(true);
+      for (const t of [f.label, f.writer, f.needed]) expect(t.trim().length, `empty field in "${f.label}"`).toBeGreaterThan(0);
+      expect(f.body.length, `"${f.label}" needs 2+ paragraphs`).toBeGreaterThanOrEqual(2);
+      expect(Object.keys(f.example.tabs).length).toBeGreaterThan(0);
+      if (f.example.tab) expect(f.example.tab in f.example.tabs, `"${f.label}": default tab missing`).toBe(true);
     }
   });
 

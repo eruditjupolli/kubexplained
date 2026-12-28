@@ -1,10 +1,10 @@
 <script lang="ts">
-  import Inline from './Inline.svelte';
-  import type { Detail } from '../lib/types';
+  import Article from './Article.svelte';
+  import type { Detail, Intro } from '../lib/types';
 
   let { docs, intro, items, selected, noun, onselect }: {
     docs: { label: string; url: string };
-    intro: { title: string; text: string; key: string; facts: string[] };
+    intro: Intro;
     items: Detail[]; selected: number | null; noun: string; onselect: (i: number | null) => void;
   } = $props();
   const n = $derived(items.length);
@@ -18,21 +18,15 @@
         <span>{it.kicker.toUpperCase()} OF {n}</span>
         <button class="linkbtn" onclick={() => onselect(null)}>Overview</button>
       </div>
-      <h2>{it.label}</h2>
-      <p class="lead"><Inline text={it.summary} /></p>
+      <h2>{it.name ?? it.label}</h2>
       <div class="pair">
         {#each it.pair as [k, v]}<div><small>{k}</small><b>{v}</b></div>{/each}
       </div>
-      <div class="key"><small>KEY IDEA</small><Inline text={it.key} /></div>
-      <div class="facts-h">GOOD TO KNOW</div>
-      <ul class="facts">{#each it.facts as f}<li><Inline text={f} /></li>{/each}</ul>
+      <Article body={it.body} example={it.example} />
     {:else}
       <div class="eyebrow"><span>OVERVIEW</span><span class="tag">{n} {noun}</span></div>
       <h2>{intro.title}</h2>
-      <p class="lead"><Inline text={intro.text} /></p>
-      <div class="key"><small>KEY IDEA</small><Inline text={intro.key} /></div>
-      <div class="facts-h">GOOD TO KNOW</div>
-      <ul class="facts">{#each intro.facts as f}<li><Inline text={f} /></li>{/each}</ul>
+      <Article body={intro.body} />
     {/if}
     <div class="docs">Source: <a href={docs.url} target="_blank" rel="noopener noreferrer">{docs.label} ↗</a></div>
   </div>

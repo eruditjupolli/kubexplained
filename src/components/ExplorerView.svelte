@@ -1,9 +1,7 @@
 <script lang="ts">
   import ExplorerStage from './ExplorerStage.svelte';
   import DetailPanel from './DetailPanel.svelte';
-  import Bubble from './Bubble.svelte';
   import Strip from './Strip.svelte';
-  import { EXPLORER } from '../lib/layout';
   import { progress, ui, persist } from '../lib/state.svelte';
   import type { Detail, ExplorerLesson } from '../lib/types';
 
@@ -14,8 +12,8 @@
   const selected = $derived(n === null ? null : Math.min(n, count - 1));
   const sel = $derived(selected === null ? null : lesson.items[selected]);
   const details = $derived<Detail[]>(lesson.items.map(i => ({
-    id: i.id, label: i.label, kicker: i.kicker, pair: [['WATCHES', i.watches], ['ACTS ON', i.acts]],
-    summary: i.summary, key: i.key, facts: i.facts,
+    id: i.id, label: i.label, name: i.name, kicker: i.kicker, pair: [['WATCHES', i.watches], ['ACTS ON', i.acts]],
+    body: i.body, example: i.example,
   })));
   const visited = $derived(new Set(progress.visited[lesson.id] ?? []));
 
@@ -54,11 +52,6 @@
     {#key replay}
       <div class="stage">
         <ExplorerStage {lesson} {selected} {visited} onselect={i => go(i)} />
-        {#if sel}
-          {#key sel.id}
-            <Bubble bubble={{ at: EXPLORER.dock, side: 'bottom', dy: 14, width: 56, who: sel.terminal.who, tab: sel.terminal.tab, tabs: sel.terminal.tabs }} />
-          {/key}
-        {/if}
       </div>
     {/key}
     <Strip label={selected === null ? 'Overview' : `${selected + 1} / ${count}`} items={lesson.items.map(i => i.label)} cur={selected ?? -1} isSeen={i => visited.has(lesson.items[i].id)} onpick={i => go(i)} />

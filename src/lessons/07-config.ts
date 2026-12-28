@@ -20,9 +20,8 @@ const frame = (caption: string, cfg: CfgView): Frame => ({ caption, cfg });
 const withTerm = (s: Scene, at: readonly [number, number], who: string, tabs: Record<string, readonly [string, string]>, side: 'left' | 'right' | 'top' | 'bottom' = 'bottom'): Scene =>
   ({ ...s, bubbles: [{ at, who, side, tabs: tabs as Record<string, [string, string]> }] });
 
-const CM_AT = [190, 285] as const;
-const SECRET_AT = [190, 285] as const;
-const POD_AT = [690, 135] as const;
+/** The empty right-hand part of the Pod panel: the inspect chip and the terminal open here. */
+const FREE_AT = [795, 215] as const;
 
 const base = (): CfgEntry[] => [{ k: 'LOG_LEVEL', v: 'info' }, { k: 'THEME', v: 'dark' }, { k: 'MAX_CONN', v: '20' }];
 const edited = (): CfgEntry[] => [{ k: 'LOG_LEVEL', v: 'debug', changed: true }, { k: 'THEME', v: 'dark' }, { k: 'MAX_CONN', v: '20' }];
@@ -69,7 +68,7 @@ export const config: StepsLesson = {
         'A ConfigMap is limited to **1 MiB** in total, because it is stored in etcd like every other object. It is for settings, not for data or large files.',
       ],
       example: {
-        who: 'the ConfigMap object', at: CM_AT, side: 'right', tab: 'get', tabs: {
+        who: 'the ConfigMap object', at: FREE_AT, side: 'bottom', tab: 'get', tabs: {
           get: ['kubectl get configmap app-config -o yaml', `apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app-config\n${mark('data:')}\n  LOG_LEVEL: info\n  THEME: dark\n  MAX_CONN: "20"`],
           create: ['kubectl create configmap app-config --from-literal=LOG_LEVEL=info', good('configmap/app-config created')],
         },
@@ -85,7 +84,7 @@ export const config: StepsLesson = {
         'There is one catch, which comes up in step 5: the variables are copied **once**, when the container starts. They are not updated afterwards.',
       ],
       example: {
-        who: 'env var from a ConfigMap', at: POD_AT, side: 'bottom', tab: 'spec', tabs: {
+        who: 'env var from a ConfigMap', at: FREE_AT, side: 'bottom', tab: 'spec', tabs: {
           spec: ['kubectl get pod web-1 -o yaml', `spec:\n  containers:\n  - name: web\n    env:\n    - name: LOG_LEVEL\n      ${mark('valueFrom:')}\n        ${mark('configMapKeyRef:')}\n          name: app-config\n          key: LOG_LEVEL`],
           check: ['kubectl exec web-1 -- printenv LOG_LEVEL', good('info')],
         },
@@ -109,7 +108,7 @@ export const config: StepsLesson = {
         'Files have one big advantage over environment variables: Kubernetes keeps them **up to date** while the Pod runs. That is the difference you will see in the next step.',
       ],
       example: {
-        who: 'a ConfigMap as files', at: POD_AT, side: 'bottom', tab: 'ls', tabs: {
+        who: 'a ConfigMap as files', at: FREE_AT, side: 'bottom', tab: 'ls', tabs: {
           ls: ['kubectl exec web-1 -- ls /etc/app', `LOG_LEVEL\nMAX_CONN\nTHEME`],
           cat: ['kubectl exec web-1 -- cat /etc/app/THEME', good('dark')],
           spec: ['kubectl get pod web-1 -o yaml', `spec:\n  containers:\n  - name: web\n    volumeMounts:\n    - name: config\n      ${mark('mountPath: /etc/app')}\n  volumes:\n  - name: config\n    ${mark('configMap:')}\n      name: app-config`],
@@ -134,7 +133,7 @@ export const config: StepsLesson = {
         'Even a refreshed file only helps if the app **reads it again**. Many apps read their config once at start, so a restart is still needed for them.',
       ],
       example: {
-        who: 'edit, then compare', at: POD_AT, side: 'bottom', tab: 'edit', tabs: {
+        who: 'edit, then compare', at: FREE_AT, side: 'bottom', tab: 'edit', tabs: {
           edit: ['kubectl patch configmap app-config --type merge -p \'{"data":{"LOG_LEVEL":"debug"}}\'', good('configmap/app-config patched')],
           file: ['kubectl exec web-1 -- cat /etc/app/LOG_LEVEL', `${good('debug')}   ${dim('# after about a minute')}`],
           env: ['kubectl exec web-1 -- printenv LOG_LEVEL', `${bad('info')}   ${dim('# still the old value')}`],
@@ -163,7 +162,7 @@ export const config: StepsLesson = {
         'So a Secret is not a vault by itself. It is a way to keep sensitive values in a separate object that you can protect with its own rules, which is the topic of the next step.',
       ],
       example: {
-        who: 'base64 is not encryption', at: SECRET_AT, side: 'right', tab: 'get', tabs: {
+        who: 'base64 is not encryption', at: FREE_AT, side: 'bottom', tab: 'get', tabs: {
           get: ['kubectl get secret db-secret -o yaml', `apiVersion: v1\nkind: Secret\ntype: Opaque\ndata:\n  DB_USER: YXBw\n  DB_PASSWORD: ${mark('cGFzc3dvcmQ=')}`],
           decode: ['echo cGFzc3dvcmQ= | base64 -d', `${bad('password')}   ${dim('# anyone can do this')}`],
         },
@@ -187,7 +186,7 @@ export const config: StepsLesson = {
         'Inside the Pod, prefer to mount a Secret as a **file** rather than as an environment variable. Environment variables tend to leak into crash dumps, logs and child processes, while a file can have strict permissions. The diagram shows the password as a file, with its value hidden.',
       ],
       example: {
-        who: 'a Secret mounted as a file', at: POD_AT, side: 'bottom', tab: 'ls', tabs: {
+        who: 'a Secret mounted as a file', at: FREE_AT, side: 'bottom', tab: 'ls', tabs: {
           ls: ['kubectl exec web-1 -- ls -l /etc/secret', `-r-------- 1 root root 8 DB_PASSWORD`],
           rbac: ['kubectl auth can-i get secrets --as=system:serviceaccount:default:web', `${bad('no')}   ${dim('# the web app does not need to read Secrets')}`],
         },
@@ -207,7 +206,7 @@ export const config: StepsLesson = {
         'The fix is to correct the key or create the object. The Pod then starts by itself on the next retry, with no need to recreate it. Watch the loop: the key is fixed and the variable appears.',
       ],
       example: {
-        who: 'why will it not start?', at: POD_AT, side: 'bottom', tab: 'status', tabs: {
+        who: 'why will it not start?', at: FREE_AT, side: 'bottom', tab: 'status', tabs: {
           status: ['kubectl get pod web-1', `NAME    READY   STATUS\nweb-1   0/1     ${bad('CreateContainerConfigError')}`],
           events: ['kubectl describe pod web-1', `Warning  Failed  kubelet\n         Error: couldn't find key ${bad('LOG_LEVEL')}\n         in ConfigMap default/app-config`],
           keys: ['kubectl get configmap app-config -o jsonpath={.data}', `{"${bad('LOG_LEVL')}":"info"}`],
@@ -246,7 +245,7 @@ export const config: StepsLesson = {
       prompt: 'You changed `LOG_LEVEL` to `debug` in the ConfigMap an hour ago. The Pod still logs at `info`. The app reads `LOG_LEVEL` from an **environment variable**. Why?',
       scene: withTerm(
         { cfg: view([cm(edited())], { env: [row('LOG_LEVEL', 'info', 'cm', { stale: true })] }) },
-        POD_AT, 'compare the ConfigMap and the Pod',
+        FREE_AT, 'compare the ConfigMap and the Pod',
         {
           cm: ['kubectl get configmap app-config -o jsonpath={.data.LOG_LEVEL}', good('debug')],
           env: ['kubectl exec web-1 -- printenv LOG_LEVEL', bad('info')],
@@ -263,7 +262,7 @@ export const config: StepsLesson = {
       prompt: 'A new Pod stays at `0/1` with the status `CreateContainerConfigError`. Read the terminal: what is the problem?',
       scene: withTerm(
         { cfg: view([cm(typo())], { state: 'error', env: [row('LOG_LEVEL', '', 'cm', { missing: true })] }) },
-        POD_AT, 'kubectl describe pod web-1',
+        FREE_AT, 'kubectl describe pod web-1',
         {
           events: ['kubectl describe pod web-1', `Warning  Failed  kubelet\n         Error: couldn't find key ${bad('LOG_LEVEL')}\n         in ConfigMap default/app-config`],
           keys: ['kubectl get configmap app-config -o jsonpath={.data}', `{"${bad('LOG_LEVL')}":"info"}`],
@@ -280,8 +279,8 @@ export const config: StepsLesson = {
       prompt: 'A teammate says: "It is a Secret, so the password is safely encrypted." You run the command in the terminal. What do you tell them?',
       scene: withTerm(
         { cfg: view([secret([{ k: 'DB_PASSWORD', v: 'cGFzc3dvcmQ=' }])]) },
-        SECRET_AT, 'decode the stored value',
-        { decode: ['kubectl get secret db-secret -o jsonpath={.data.DB_PASSWORD} | base64 -d', bad('password')] }, 'right'),
+        FREE_AT, 'decode the stored value',
+        { decode: ['kubectl get secret db-secret -o jsonpath={.data.DB_PASSWORD} | base64 -d', bad('password')] }, 'bottom'),
       options: [
         { t: 'Right: Secrets are always encrypted', why: 'They are not. The terminal just decoded the value with one command.' },
         { t: 'It is only base64-encoded, so protect it with RBAC, encryption at rest and by keeping it out of Git', ok: true, why: 'Right. Base64 is an encoding that anyone can reverse. Real protection comes from who can read the Secret, encrypting etcd, and not committing it.' },

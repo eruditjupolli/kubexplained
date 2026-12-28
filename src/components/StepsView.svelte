@@ -89,7 +89,7 @@
         {#if lesson.stage === 'workload'}<WorkloadStage {scene} {cap} />{:else if lesson.stage === 'service'}<ServiceStage {scene} />{:else if lesson.stage === 'config'}<ConfigStage {scene} />{:else}<Cluster {scene} />{/if}
         {#if mode === 'practice'}{#each scene.bubbles ?? [] as b}<Bubble bubble={b} />{/each}{/if}
         {#if ex && ex.at}
-          {#if !open}<Hotspot at={ex.at} fixed={lesson.stage !== undefined && lesson.stage !== 'cluster'} {open} label="inspect" onclick={() => (open = true)} />{/if}
+          {#if !open}<Hotspot at={ex.at} fixed={lesson.stage !== undefined && lesson.stage !== 'cluster' && lesson.stage !== 'config'} {open} label="inspect" onclick={() => (open = true)} />{/if}
           {#if open}<Bubble bubble={{ at: ex.at, who: ex.who, tab: ex.tab, tabs: ex.tabs, side: ex.side ?? 'right', dy: 4 }} onclose={() => (open = false)} />{/if}
         {/if}
       </div>

@@ -324,3 +324,23 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .sd-state.placed rect,.sd-state.running rect{fill:color-mix(in srgb,var(--ok) 20%,transparent);stroke:var(--ok)}
 .sd-state.oom rect{fill:#ff5f5722;stroke:#ff5f57}
 .sd-state text{font:700 12px var(--sans);fill:var(--ink);text-anchor:middle}
+
+/* triage stage */
+.tr-line{stroke:var(--line);stroke-width:3}
+.tr-line.ok{stroke:var(--ok)}
+.tr-node{fill:var(--hex);stroke:var(--line);stroke-width:2}
+.tr-node.ok{stroke:var(--ok);fill:color-mix(in srgb,var(--ok) 18%,var(--hex))}
+.tr-node.fail{stroke:#ff5f57;fill:#ff5f5733}
+.tr-mark{font:700 17px var(--sans);text-anchor:middle;fill:var(--ink)}
+.tr-lbl{font:700 13px var(--sans);fill:var(--ink2);text-anchor:middle}
+.tr-lbl.fail{fill:#ff7b72}
+.tr-card rect{fill:var(--panel-fill);stroke:var(--line);stroke-width:1.5}
+.tr-card .tr-k{font:700 11px var(--sans);letter-spacing:.14em}
+.tr-card.symptom rect{stroke:#ff5f57}.tr-card.symptom .tr-k{fill:#ff7b72}
+.tr-card.check rect{stroke:var(--docker)}.tr-card.check .tr-k{fill:var(--docker)}
+.tr-card.finding rect{stroke:var(--warn)}.tr-card.finding .tr-k{fill:var(--warn)}
+.tr-card.fix rect{stroke:var(--ok)}.tr-card.fix .tr-k{fill:var(--ok)}
+.tr-title{font:700 14.5px var(--mono);fill:var(--ink)}
+.tr-text{font:600 13px var(--sans);fill:var(--ink2)}
+.tr-arrow{stroke:var(--line);stroke-width:2;fill:none;stroke-dasharray:3 5}
+.status .p.bad i{background:#ff5f57}

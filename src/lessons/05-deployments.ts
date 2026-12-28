@@ -91,7 +91,7 @@ export const deployments: StepsLesson = {
           heal('The new Pod is ready. Back to 3 of 3.', run(3)),
           heal('Three Pods run. The ReplicaSet wants 3.', run(3)),
         ],
-        frameMs: 1700,
+        frameMs: 3200,
       },
     },
     {
@@ -128,7 +128,7 @@ export const deployments: StepsLesson = {
       ],
       scene: {
         deploy: dep('web:1.1'), rows: [v1(run(3)), v2(['pending'], 1)], hl: ['deploy', 'old', 'new'],
-        frames: rollout.slice(0, 3), frameMs: 1800,
+        frames: rollout.slice(0, 3), frameMs: 3200,
       },
     },
     {
@@ -148,7 +148,7 @@ export const deployments: StepsLesson = {
       ],
       scene: {
         deploy: dep('web:1.1'), rows: [v1(['running', 'running', 'terminating']), v2(['running', 'pending'], 2)], hl: ['old', 'new'],
-        frames: rollout.slice(2, 9), frameMs: 1500,
+        frames: rollout.slice(2, 9), frameMs: 2800,
       },
     },
     {
@@ -168,7 +168,7 @@ export const deployments: StepsLesson = {
       ],
       scene: {
         deploy: dep('web:1.1'), rows: [v1([], 0), v2(run(3))], hl: ['old', 'new'],
-        frames: [...rollout.slice(8), ...Array<Frame>(HOLD + 2).fill(last)], frameMs: 1600,
+        frames: [...rollout.slice(8), ...Array<Frame>(HOLD + 2).fill(last)], frameMs: 3000,
       },
     },
     {
@@ -217,7 +217,7 @@ export const deployments: StepsLesson = {
           scale(3, [...run(3), 'terminating', 'terminating'], 'replicas: 3. The ReplicaSet removes two Pods.'),
           scale(3, run(3), 'Back to 3. No new ReplicaSet was ever created.'),
         ],
-        frameMs: 1500,
+        frameMs: 2800,
       },
     },
     {

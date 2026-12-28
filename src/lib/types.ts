@@ -10,7 +10,7 @@ export type PosId =
 export type ElId = 'user' | 'api' | 'etcd' | 'sched' | 'ctrl' | 'k1' | 'k2' | 'k3' | 'p1' | 'p2' | 'p3' | 'np';
 
 export type Waypoint = PosId | readonly [x: number, y: number];
-export type IconName = 'api' | 'etcd' | 'sched' | 'ctrl' | 'kubelet' | 'pod' | 'deploy' | 'replicaset' | 'job' | 'node' | 'endpoints' | 'sa';
+export type IconName = 'service' | 'client' | 'cloud' | 'api' | 'etcd' | 'sched' | 'ctrl' | 'kubelet' | 'pod' | 'deploy' | 'replicaset' | 'job' | 'node' | 'endpoints' | 'sa';
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 
 /** [command, output]. Both are inline markup (see lib/markup.ts). */
@@ -46,10 +46,40 @@ export interface RsRow {
 
 export interface DeployInfo { name: string; image: string; replicas: number }
 
-/** One picture of the workload stage. A scene can play a list of them in a loop. */
+export interface SvcPod {
+  name: string;
+  /** Second line under the name: an IP address or a label. */
+  sub?: string;
+  state: 'running' | 'notready' | 'pending' | 'terminating';
+  /** False when its labels do not match the Service selector (default true). */
+  match?: boolean;
+  /** A small verdict shown next to the Pod, such as a label check: ✓ matches / ✕ no match. */
+  check?: { ok: boolean; text: string };
+}
+
+/** One picture of the service stage. */
+export interface SvcView {
+  client?: { label: string; outside?: boolean };
+  /** How outside traffic gets in. */
+  entry?: 'nodeport' | 'loadbalancer';
+  svc?: { name: string; type: 'ClusterIP' | 'NodePort' | 'LoadBalancer'; addr: string; selector: string };
+  /** A small caption on the Service-to-Pod link, such as the ports. */
+  portNote?: string;
+  pods: SvcPod[];
+  /** Index of the Pod the current request reaches. */
+  hit?: number;
+  /** The request is sent to a Pod IP that no longer exists, or to a Service with no Pods. */
+  fail?: boolean;
+  /** What the client is calling, written above its arrow. */
+  calls?: string;
+  dim?: ('client' | 'svc' | 'pods')[];
+}
+
+/** One picture of a stage. A scene can play a list of them in a loop. */
 export interface Frame {
   deploy?: DeployInfo;
-  rows: RsRow[];
+  rows?: RsRow[];
+  svc?: SvcView;
   hl?: ('deploy' | 'old' | 'new')[];
   /** Short line shown under the diagram while this frame is on screen. */
   caption?: string;
@@ -61,6 +91,7 @@ export interface Scene {
   rows?: RsRow[];
   hl?: ('deploy' | 'old' | 'new')[];
   caption?: string;
+  svc?: SvcView;
   /** Looping animation: each frame replaces deploy/rows/hl/caption in turn. */
   frames?: Frame[];
   /** Milliseconds per frame (default 1500). */
@@ -124,8 +155,8 @@ interface LessonBase {
 /** Guided walkthrough on the cluster stage, with an optional Practice quiz. */
 export interface StepsLesson extends LessonBase {
   format: 'steps';
-  /** `cluster` (default) draws the whole cluster. `workload` draws a Deployment, its ReplicaSets and their Pods. */
-  stage?: 'cluster' | 'workload';
+  /** `cluster` (default) draws the whole cluster. `workload` draws a Deployment, its ReplicaSets and their Pods. `service` draws a client, a Service and the Pods behind it. */
+  stage?: 'cluster' | 'workload' | 'service';
   steps: Step[];
   practice: Question[];
 }

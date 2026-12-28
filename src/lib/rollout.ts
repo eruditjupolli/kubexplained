@@ -3,6 +3,8 @@
    Pods are removed while ready >= replicas - maxUnavailable. One tick is one frame of the animation. */
 import type { DeployInfo, Frame, PodState, RsRow } from './types';
 
+export type WorkloadFrame = Frame & { rows: RsRow[] };
+
 export interface RolloutParams {
   replicas: number;
   maxSurge: number;
@@ -33,7 +35,7 @@ const NEW_NAME = 'web-5d7b9c6f4';
 
 interface State { oldN: number; oldT: number; ready: number; pend: number[] }
 
-export function simulate(input: RolloutParams): { frames: Frame[]; stats: RolloutStats } {
+export function simulate(input: RolloutParams): { frames: WorkloadFrame[]; stats: RolloutStats } {
   const replicas = Math.max(1, Math.round(input.replicas));
   const adjusted = input.maxSurge <= 0 && input.maxUnavailable <= 0;
   const surge = adjusted ? 1 : Math.max(0, Math.round(input.maxSurge));
@@ -41,12 +43,12 @@ export function simulate(input: RolloutParams): { frames: Frame[]; stats: Rollou
   const start = Math.max(1, Math.round(input.startTicks));
 
   const s: State = { oldN: replicas, oldT: 0, ready: 0, pend: [] };
-  const frames: Frame[] = [];
+  const frames: WorkloadFrame[] = [];
   const dep: DeployInfo = { name: 'web', image: NEW_IMAGE, replicas };
   let peakPods = replicas, minReady = replicas, last = '';
   let same = 0;
 
-  const snapshot = (caption: string): Frame => {
+  const snapshot = (caption: string): WorkloadFrame => {
     const bad = input.broken;
     const oldPods: PodState[] = [...Array<PodState>(s.oldN).fill('running'), ...Array<PodState>(s.oldT).fill('terminating')];
     const newPods: PodState[] = [...Array<PodState>(s.ready).fill('running'), ...Array<PodState>(s.pend.length).fill(bad ? 'crashing' : 'pending')];

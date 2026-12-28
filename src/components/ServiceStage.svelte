@@ -85,7 +85,7 @@
     {/each}
 
     {#if hitPath}
-      {#key flowKey}<Flow path={hitPath} seg={850} />{/key}
+      {#key flowKey}<Flow path={hitPath} once ms={Math.min(2000, (scene.frameMs ?? 2800) * 0.6)} />{/key}
       {#if v.fail}
         <circle class="wl-bad" cx={failAt[0]} cy={failAt[1]} r="12" /><text class="wl-badx" x={failAt[0]} y={failAt[1] + 5}>✕</text>
       {/if}

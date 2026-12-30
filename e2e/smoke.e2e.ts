@@ -74,29 +74,37 @@ test.describe('the inspect chip and terminal stay on the stage', () => {
   }
 });
 
-test('the level selector lists every level, and only real lessons can be opened', async ({ page }) => {
+test('the level selector groups lessons by level and track, and only real lessons can be opened', async ({ page }) => {
   await page.goto('/#/pods/learn/0');
   await page.locator('.picker-btn').click();
 
-  const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(levels.length);
+  await expect(page.getByRole('tab')).toHaveCount(levels.length);
 
-  // The menu opens on the level of the current lesson.
+  // The menu opens on the level of the current lesson. Beginner has one track, so its lessons are listed directly.
   await expect(page.getByRole('tab', { selected: true })).toContainText('Beginner');
-  const beginner = levels[0].items;
-  await expect(page.locator('.menu button:not(.lvl)')).toHaveCount(beginner.length);
-  await expect(page.locator('.menu button:not(.lvl):disabled')).toHaveCount(0);
+  const beginner = levels[0].tracks.flatMap(t => t.items);
+  await expect(page.locator('.menu .item')).toHaveCount(beginner.length);
+  await expect(page.locator('.menu .item:disabled')).toHaveCount(0);
 
-  // Intermediate has no lessons yet: every entry is disabled and says "soon".
+  // Intermediate has several tracks. They start closed, and open when clicked.
   await page.getByRole('tab', { name: /Intermediate/ }).click();
-  const planned = levels[1].items;
-  await expect(page.locator('.menu button:not(.lvl)')).toHaveCount(planned.length);
-  await expect(page.locator('.menu button:not(.lvl):disabled')).toHaveCount(planned.length);
+  const intermediate = levels[1].tracks;
+  await expect(page.locator('.menu .trk')).toHaveCount(intermediate.length);
+  await expect(page.locator('.menu .item')).toHaveCount(0);
+
+  const storage = intermediate.find(t => t.id === 'storage')!;
+  await page.locator('.menu .trk').filter({ hasText: storage.title }).click();
+  await expect(page.locator('.menu .item')).toHaveCount(storage.items.length);
+  await expect(page.locator('.menu .item:disabled'), 'unbuilt lessons must be disabled').toHaveCount(storage.items.filter(i => !i.id).length);
+
+  // Advanced has not been built yet: every track is listed, and nothing in it can be opened.
+  await page.getByRole('tab', { name: /Advanced/ }).click();
+  await expect(page.locator('.menu .trk')).toHaveCount(levels[2].tracks.length);
   await expect(page.locator('.menu .soonnote')).toBeVisible();
 
   // A beginner lesson can be opened from the menu, and the URL follows.
   await page.getByRole('tab', { name: /Beginner/ }).click();
-  await page.locator('.menu button:not(.lvl)').filter({ hasText: 'Services' }).click();
+  await page.locator('.menu .item').filter({ hasText: 'Services' }).click();
   await expect(page).toHaveURL(/#\/services\/learn/);
   await expect(page.locator('.menu')).toHaveCount(0);
 });

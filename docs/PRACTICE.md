@@ -177,7 +177,27 @@ Practice mode is built but paused (add `?dev` to the URL to preview it). This fi
 *Correct:* The app has a wrong database password: correct the Secret, then restart the Pod  
 *Distractors:* The container ran out of memory: raise the limit / No node has room for the Pod / The Service has no endpoints
 
-25 questions in total.
+### Probes & the Pod lifecycle (Intermediate)
+
+**1. Killed while it boots**  
+*Tests:* A Pod restarts every 30 seconds in a `CrashLoopBackOff`. The logs show a normal start that is cut off, with no error. Read the events: what is the best fix?  
+*Review step:* 5, "The slow app that keeps being killed"  
+*Correct:* Add a startup probe, so liveness waits until the app has booted  
+*Distractors:* Raise the memory limit / Remove the readiness probe / Add more replicas
+
+**2. Errors at every deploy**  
+*Tests:* Every rollout produces a few seconds of 502 errors, and then everything is fine. The Pods are healthy before and after. What should you change?  
+*Review step:* 8, "Errors during every rollout"  
+*Correct:* Add a short preStop sleep, so the Pod keeps serving until it is removed from the endpoints  
+*Distractors:* Make the liveness probe stricter / Remove the readiness probe / Set the termination grace period to 0
+
+**3. The outage that spread**  
+*Tests:* The database was down for two minutes. Afterwards, **all five** web Pods had restarted at the same moment, and the outage lasted twice as long. What is the likely cause?  
+*Review step:* 4, "Liveness probe: restart what is stuck"  
+*Correct:* The liveness probe checks the database, so an outage restarted every Pod  
+*Distractors:* The Pods ran out of memory / The startup probe was too short / The Service selector changed
+
+28 questions in total.
 
 Lessons with no questions yet (explorer and document formats do not support Practice): Controllers, Anatomy of a manifest.
 

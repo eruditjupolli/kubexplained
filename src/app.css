@@ -32,7 +32,7 @@ a{color:var(--docker)}
 .picker-btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 14px;font-weight:600;display:flex;gap:10px;align-items:center}
 .picker-btn:hover{border-color:var(--k8s)}
 .picker-btn .n{color:var(--muted);font-family:var(--mono);font-size:12px}
-.menu{position:absolute;top:calc(100% + 8px);left:0;width:360px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow)}
+.menu{position:absolute;top:calc(100% + 8px);left:0;width:380px;max-height:calc(100vh - 90px);overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow)}
 .menu button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px}
 .menu button:hover:not(:disabled){background:var(--card2)}
 .menu button.cur{background:color-mix(in srgb,var(--k8s) 18%,transparent)}
@@ -353,3 +353,22 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .menu .lvl.on .lc{color:#ffffffcc}
 .menu .blurb{margin:0 10px 6px;font-size:12.5px;color:var(--ink2)}
 .menu .soonnote{margin:0 10px 8px;font-size:12px;color:var(--muted);border-left:3px solid var(--docker);padding-left:8px}
+
+/* collapsible tracks inside a level */
+.menu .trk{font-weight:700;font-size:13px;margin-top:2px}
+.menu .trk .chev{width:14px;color:var(--muted);font-size:11px}
+.menu .item.sub{padding-left:26px}
+
+/* lifecycle stage */
+.lf-row{font:700 13px var(--sans);fill:var(--ink2)}
+.lf-sub{font:600 11px var(--mono);fill:var(--muted)}
+.lf-axis{font:700 11px var(--sans);letter-spacing:.14em;fill:var(--muted)}
+.lf-bg{fill:var(--panel-fill);stroke:var(--line);stroke-width:1}
+.lf-cell{stroke-width:1.2}
+.lf-cell.start,.lf-cell.stop{fill:color-mix(in srgb,var(--warn) 28%,transparent);stroke:var(--warn)}
+.lf-cell.run,.lf-cell.ok,.lf-cell.on{fill:color-mix(in srgb,var(--ok) 28%,transparent);stroke:var(--ok)}
+.lf-cell.restart,.lf-cell.fail,.lf-cell.drop{fill:#ff5f5733;stroke:#ff5f57}
+.lf-cell.gone,.lf-cell.off,.lf-cell.skip{fill:transparent;stroke:var(--line);stroke-dasharray:3 3}
+.lf-glyph{font:700 12px var(--sans);text-anchor:middle;fill:var(--ink)}
+.lf-now{stroke:var(--docker);stroke-width:2;stroke-dasharray:4 4}
+.lf-note{font:600 13px var(--mono);fill:var(--ink2);text-anchor:middle}

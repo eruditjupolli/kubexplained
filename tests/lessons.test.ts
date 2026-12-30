@@ -254,6 +254,46 @@ describe.each(lessons.filter((l): l is StepsLesson => l.format === 'steps').map(
     }
   });
 
+  it('lifecycle lessons: every timeline obeys the rules of probes and traffic', () => {
+    if (lesson.stage !== 'lifecycle') return;
+    const CONTAINER = ['', 'start', 'run', 'restart', 'stop', 'gone'], PROBE = ['', 'ok', 'fail', 'skip'], TRAFFIC = ['', 'on', 'off', 'drop'];
+    for (const [where, s] of scenes(lesson)) {
+      const pictures = [s.life, ...(s.frames ?? []).map(f => f.life)];
+      pictures.forEach((v, n) => {
+        const at = `${where}, picture ${n}`;
+        expect(v, `${at}: lifecycle scenes need life`).toBeDefined();
+        const len = v!.container.length;
+        expect(len, `${at}: 1-12 ticks`).toBeGreaterThanOrEqual(1);
+        expect(len).toBeLessThanOrEqual(12);
+        for (const k of ['startup', 'readiness', 'liveness', 'traffic'] as const) expect(v![k].length, `${at}: row "${k}" is longer than the container row`).toBeLessThanOrEqual(len);
+        const rows = v!.rows ?? ['startup', 'readiness', 'liveness'];
+        let startupDone = false, failsR = 0, failsL = 0;
+        for (let i = 0; i < len; i++) {
+          const c = v!.container[i], st = v!.startup[i] ?? '', r = v!.readiness[i] ?? '', l = v!.liveness[i] ?? '', t = v!.traffic[i] ?? '';
+          const tick = `${at}, tick ${i + 1}`;
+          expect(CONTAINER.includes(c), `${tick}: bad container cell "${c}"`).toBe(true);
+          for (const p of [st, r, l]) expect(PROBE.includes(p), `${tick}: bad probe cell "${p}"`).toBe(true);
+          expect(TRAFFIC.includes(t), `${tick}: bad traffic cell "${t}"`).toBe(true);
+          for (const [k, p] of [['startup', st], ['readiness', r], ['liveness', l]] as const) {
+            if (p !== '') expect(rows.includes(k), `${tick}: probe "${k}" is drawn but not in rows`).toBe(true);
+            if (p !== '') expect(['run', 'restart'].includes(c), `${tick}: probe "${k}" runs in a container that is "${c}"`).toBe(true);
+          }
+          if (t === 'on') expect(c, `${tick}: traffic reaches a container that is "${c}"`).toBe('run');
+          if (t === 'drop') expect(['stop', 'gone'].includes(c), `${tick}: a request is dropped by a container that is "${c}"`).toBe(true);
+          if (startupDone) expect(st, `${tick}: the startup probe runs again after it passed`).toBe('');
+          if (st === 'ok') startupDone = true;
+          if (rows.includes('readiness') && r === 'ok') expect(t, `${tick}: ready, but kept out of traffic`).not.toBe('off');
+          // Three failures in a row are a verdict; fewer are forgiven.
+          failsR = r === 'fail' ? failsR + 1 : 0;
+          failsL = l === 'fail' ? failsL + 1 : 0;
+          if (t === 'on') expect(failsR, `${tick}: 3 readiness failures in a row, but still receiving traffic`).toBeLessThan(3);
+          if (failsL === 3) expect(c, `${tick}: the 3rd liveness failure must restart the container`).toBe('restart');
+          if (c === 'restart') expect(failsL, `${tick}: restarted without 3 liveness failures in a row`).toBeGreaterThanOrEqual(3);
+        }
+      });
+    }
+  });
+
   it('keeps terminal bubbles for Practice only (Learn scenes stay clean)', () => {
     for (const s of lesson.steps) expect(s.scene.bubbles, `step "${s.title}" has stage bubbles`).toBeUndefined();
   });

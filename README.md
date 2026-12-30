@@ -27,7 +27,7 @@ Add `?dev` to the URL to preview the paused Practice mode.
 ## Adding a lesson
 
 1. Create `src/lessons/NN-name.ts` exporting a lesson in one of the formats above.
-2. Register it in `src/lessons/index.ts` (`lessons` array and the `course` outline).
+2. Register it in `src/lessons/index.ts` (`lessons` array, and its place in the `levels` outline: level, then track).
 3. `npm test` checks it automatically: valid element ids, one correct answer per question, markup rules.
 
 Lesson text uses inline markup, never HTML: `**bold**` `*italic*` `` `code` `` and terminal colours

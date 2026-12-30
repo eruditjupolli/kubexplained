@@ -75,6 +75,24 @@ export interface SvcView {
   dim?: ('client' | 'svc' | 'pods')[];
 }
 
+/** One cell of the lifecycle timeline. Which values are allowed depends on the row (see LifeView). */
+export type LifeCell = '' | 'start' | 'run' | 'restart' | 'stop' | 'gone' | 'ok' | 'fail' | 'skip' | 'on' | 'off' | 'drop';
+/** One picture of the lifecycle stage: a time line, one column per tick.
+    container: start | run | restart | stop | gone.  probes: ok | fail | skip (not running yet).
+    traffic: on (receives requests) | off (kept out) | drop (a request lands on a container that is stopping). */
+export interface LifeView {
+  container: LifeCell[];
+  startup: LifeCell[];
+  readiness: LifeCell[];
+  liveness: LifeCell[];
+  traffic: LifeCell[];
+  /** Rows to show. A probe that is not configured is left out. */
+  rows?: ('startup' | 'readiness' | 'liveness')[];
+  /** Short note written under the time line, for example the settings in force. */
+  note?: string;
+}
+export const LIFE_COLUMNS = 12;
+
 /** The journey of a Pod, from "scheduled" to "reachable". */
 export const TRI_STAGES = ['Scheduled', 'Image pulled', 'Config ready', 'Running', 'Ready', 'Reachable'] as const;
 /** One card in a debugging trail. */
@@ -161,6 +179,7 @@ export interface Frame {
   ing?: IngView;
   sched?: SchedView;
   tri?: TriView;
+  life?: LifeView;
   hl?: ('deploy' | 'old' | 'new')[];
   /** Short line shown under the diagram while this frame is on screen. */
   caption?: string;
@@ -177,6 +196,7 @@ export interface Scene {
   ing?: IngView;
   sched?: SchedView;
   tri?: TriView;
+  life?: LifeView;
   /** Looping animation: each frame replaces deploy/rows/hl/caption in turn. */
   frames?: Frame[];
   /** Milliseconds per frame (default 1500). */
@@ -241,7 +261,7 @@ interface LessonBase {
 export interface StepsLesson extends LessonBase {
   format: 'steps';
   /** `cluster` (default) draws the whole cluster. `workload` draws a Deployment, its ReplicaSets and their Pods. `service` draws a client, a Service and the Pods behind it. `config` draws ConfigMap and Secret cards feeding a Pod. */
-  stage?: 'cluster' | 'workload' | 'service' | 'config' | 'ingress' | 'sched' | 'triage';
+  stage?: 'cluster' | 'workload' | 'service' | 'config' | 'ingress' | 'sched' | 'triage' | 'lifecycle';
   steps: Step[];
   practice: Question[];
 }

@@ -11,7 +11,8 @@ Source of truth for every lesson is the official Kubernetes docs (each lesson li
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve `dist/` **with the same security headers Vercel sends** |
 | `npm run check` | Type-check TS and Svelte |
-| `npm test` | Validate all lesson data |
+| `npm test` | Validate all lesson data (Vitest, `tests/`) |
+| `npm run test:e2e` | Browser smoke tests (Playwright, `e2e/`) against the production build. Locally, set `PW_CHANNEL=msedge` to use the installed Edge; otherwise run `npx playwright install chromium` once |
 
 Add `?dev` to the URL to preview the paused Practice mode.
 
@@ -26,7 +27,7 @@ Add `?dev` to the URL to preview the paused Practice mode.
 ## Adding a lesson
 
 1. Create `src/lessons/NN-name.ts` exporting a lesson in one of the formats above.
-2. Register it in `src/lessons/index.ts` (`lessons` array and the `course` outline).
+2. Register it in `src/lessons/index.ts` (`lessons` array, and its place in the `levels` outline: level, then track).
 3. `npm test` checks it automatically: valid element ids, one correct answer per question, markup rules.
 
 Lesson text uses inline markup, never HTML: `**bold**` `*italic*` `` `code` `` and terminal colours

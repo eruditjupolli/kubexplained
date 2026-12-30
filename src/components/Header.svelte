@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { levels, levelOf, findLesson, type LevelId } from '../lessons';
+  import { levels, levelOf, trackOf, findLesson, type LevelId, type Track } from '../lessons';
   import { progress, setTheme } from '../lib/state.svelte';
   import type { Lesson } from '../lib/types';
 
@@ -13,10 +13,17 @@
   // The menu opens on the level of the current lesson, and the learner can browse the other levels.
   let picked = $state<LevelId | null>(null);
   const shown = $derived(levels.find(l => l.id === (picked ?? home?.id)) ?? levels[0]);
-  const idx = $derived(home ? home.items.findIndex(c => c.id === lesson.id) : 0);
+  const here = $derived(trackOf(lesson.id));
+  const idx = $derived(here ? here.items.findIndex(c => c.id === lesson.id) : 0);
   const pad = (n: number) => String(n + 1).padStart(2, '0');
-  const live = (l: (typeof levels)[number]) => l.items.filter(i => i.id);
-  const doneIn = (l: (typeof levels)[number]) => live(l).filter(i => progress.done[i.id!]).length;
+  type Lv = (typeof levels)[number];
+  const items = (l: Lv) => l.tracks.flatMap(t => t.items);
+  const live = (l: Lv) => items(l).filter(i => i.id);
+  const doneIn = (l: Lv) => live(l).filter(i => progress.done[i.id!]).length;
+  // A track is open when the learner opened it, or when it holds the lesson they are on.
+  let toggled = $state<Record<string, boolean>>({});
+  const isOpen = (t: Track) => toggled[t.id] ?? here?.id === t.id;
+  const liveIn = (t: Track) => t.items.filter(i => i.id).length;
   const dark = $derived((progress.theme ?? 'dark') === 'dark');
 </script>
 
@@ -44,11 +51,21 @@
         </div>
         <p class="blurb">{shown.blurb}</p>
         {#if !live(shown).length}<p class="soonnote">These lessons are being planned. The topics below are a first idea and may change.</p>{/if}
-        {#each shown.items as c, i}
-          <button class={{ cur: c.id === lesson.id }} disabled={!c.id} onclick={() => { open = false; picked = null; if (c.id) onlesson(c.id); }}>
-            <span class="n">{pad(i)}</span>{c.title}
-            <span class={['tag', { ok: c.id && progress.done[c.id] }]}>{c.id ? (progress.done[c.id] ? '✓' : `${findLesson(c.id)?.minutes} min`) : 'soon'}</span>
-          </button>
+        {#each shown.tracks as tr}
+          {#if shown.tracks.length > 1}
+            <button class="trk" aria-expanded={isOpen(tr)} onclick={() => (toggled[tr.id] = !isOpen(tr))} title={tr.blurb}>
+              <span class="chev">{isOpen(tr) ? '▾' : '▸'}</span>{tr.title}
+              <span class="tag">{liveIn(tr) ? `${liveIn(tr)}/${tr.items.length}` : `${tr.items.length} soon`}</span>
+            </button>
+          {/if}
+          {#if shown.tracks.length === 1 || isOpen(tr)}
+            {#each tr.items as c, i}
+              <button class={['item', { cur: c.id === lesson.id, sub: shown.tracks.length > 1 }]} disabled={!c.id} onclick={() => { open = false; picked = null; if (c.id) onlesson(c.id); }}>
+                <span class="n">{pad(i)}</span>{c.title}
+                <span class={['tag', { ok: c.id && progress.done[c.id] }]}>{c.id ? (progress.done[c.id] ? '✓' : `${findLesson(c.id)?.minutes} min`) : 'soon'}</span>
+              </button>
+            {/each}
+          {/if}
         {/each}
         {#if live(shown).length}
           <hr />
